@@ -439,6 +439,26 @@ a.mini { display: inline-flex; align-items: center; color: var(--accent); text-d
 .psug details summary { font-size: calc(12px * var(--fs)); color: var(--muted); cursor: pointer; padding: 4px 0; }
 .psug textarea { width: 100%; box-sizing: border-box; min-height: 84px; font: inherit; font-size: calc(13px * var(--fs)); border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); color: var(--ink); }
 .psug .pchips button { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.mk { width: 100%; max-width: 560px; height: 100%; background: var(--bg); display: flex; flex-direction: column; gap: 12px; padding: max(12px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; overflow-y: auto; }
+.mk-top { display: flex; align-items: center; justify-content: space-between; }
+.mk-stage { display: flex; align-items: flex-start; gap: 10px; }
+.mk-bird { flex: none; width: 84px; height: 84px; }
+.mk-bird .mascot { width: 100%; height: 100%; }
+.mk-bird.talk .mascot { animation: bob 0.5s ease-in-out infinite alternate; }
+.mk-bubble { position: relative; flex: 1; min-width: 0; border: 2px solid var(--accent); border-radius: 16px; background: var(--surface); padding: 12px 14px; font-size: calc(16px * var(--fs)); line-height: 1.6; overflow-wrap: anywhere; }
+.mk-bubble::before { content: ''; position: absolute; left: -9px; top: 24px; width: 14px; height: 14px; background: var(--surface); border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(45deg); }
+.mk-body { display: flex; flex-direction: column; gap: 10px; }
+.mk-body textarea { width: 100%; box-sizing: border-box; min-height: 110px; font: inherit; font-size: calc(14px * var(--fs)); border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--surface); color: var(--ink); }
+.mk-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.mk-act .btn { flex: 1 1 120px; }
+.mk-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mk-grade .btn { min-height: 52px; }
+.mk-ref { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); font-size: calc(13px * var(--fs)); }
+.mk-ref p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mk-sum { display: flex; gap: 8px; flex-wrap: wrap; }
+.mk-c { border-radius: 999px; padding: 6px 12px; font-size: calc(13px * var(--fs)); border: 1px solid var(--line); background: var(--surface); }
+.mk-l { margin: 0; padding-left: 18px; font-size: calc(13px * var(--fs)); display: flex; flex-direction: column; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .mk-bird.talk .mascot { animation: none; } }
 .psug .plab { font-size: calc(12px * var(--fs)); font-weight: 700; margin: 8px 0 3px; display: block; }
 .stabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); overflow-x: auto; flex: none; }
 .stabs button { flex: none; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 8px 12px; font-size: calc(14px * var(--fs)); font-weight: 500; color: var(--muted); white-space: nowrap; }
@@ -684,6 +704,30 @@ html[data-fs="2"] { --fs: 1.28; }
 .todaybox h2 .mono { font-size: calc(13px * var(--fs)); font-weight: 400; color: var(--muted); }
 .todaybox .day:last-child { margin-bottom: 0; }
 .todaybox .wk-b b { font-size: calc(17px * var(--fs)); }
+.wsum { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 0 12px; margin-bottom: 12px; }
+.wsum > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: calc(14px * var(--fs)); font-weight: 700; }
+.wsum > summary .mono { font-weight: 400; color: var(--muted); }
+.wsum .ws-g { display: grid; grid-template-columns: 1fr; gap: 10px; padding-bottom: 12px; }
+.wsum h4 { margin: 0 0 4px; font-size: calc(12px * var(--fs)); color: var(--muted); }
+.wsum ul { margin: 0; padding-left: 18px; font-size: calc(13px * var(--fs)); display: flex; flex-direction: column; gap: 3px; }
+.wsum .ws-w { color: var(--danger, #b3402a); }
+.wsum .fr-l { list-style: none; padding: 0 0 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.wsum .fr-l li { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: calc(13px * var(--fs)); }
+.wsum .fr-l li span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wsum .fr-l li .mini { flex: none; margin-top: 0; }
+.wsum .ov-b { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+.wsum .ov-b section ul { margin-top: 4px; }
+.wsum .ov-n { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; min-height: 32px; }
+.wsum .ov-l, .wsum .ov-s { margin: 0 0 2px; font-size: calc(13px * var(--fs)); }
+.wsum.thx { padding: 10px 12px 4px; }
+.thx-h { margin: 0 0 8px; font-size: calc(14px * var(--fs)); }
+.thx-h .mono { font-weight: 400; color: var(--muted); }
+.wsum .thx-l { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.thx-l li { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: calc(13px * var(--fs)); }
+.thx-l li > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.thx-b { display: flex; gap: 6px; }
+.thx-b .mini { margin-top: 0; }
+.wsum .hint { margin: 0; }
 .restbox > summary { cursor: pointer; font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--muted); padding: 10px 0; margin-bottom: 12px; }
 .restbox > summary .mono { font-weight: 400; }
 .morebox > summary { cursor: pointer; font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--muted); padding: 6px 0 10px; }
@@ -1162,7 +1206,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   <div id="panel-week" role="tabpanel" aria-labelledby="tab-week">
     <div class="week-h">
       <p class="summary" id="weekSummary"></p>
-      <span class="week-btns"><button type="button" class="btn sm" id="mailBtn">メールから予定を追加</button><button type="button" class="btn sm" id="icsBtn" hidden>カレンダーに入れる</button></span>
+      <span class="week-btns"><button type="button" class="btn sm" id="mailBtn">メールから予定を追加</button><button type="button" class="btn sm" id="mk-start2">🎤 模擬面接</button><button type="button" class="btn sm" id="icsBtn" hidden>カレンダーに入れる</button></span>
     </div>
     <div id="weekBody"></div>
   </div>
@@ -1259,7 +1303,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
         <input type="search" id="qSearch" autocomplete="off" placeholder="質問・答え・企業名で検索" aria-label="面接の質問を検索">
         <div class="chips" id="qChips"></div>
         <div id="q-rank"></div>
-        <div class="q-tools"><button type="button" class="btn sm" id="q-preset">よく聞かれる質問を入れる</button></div>
+        <div class="q-tools"><button type="button" class="btn sm primary" id="mk-start">模擬面接を始める</button><button type="button" class="btn sm" id="q-preset">よく聞かれる質問を入れる</button></div>
       </div>
       <ul class="list" id="qList"></ul>
     </div>
@@ -1419,6 +1463,10 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
           <textarea id="f-cons" class="short" maxlength="2000" placeholder="不安なこと、確かめたいこと"></textarea>
         </div>
         <div class="field">
+          <label for="f-cond">条件(勤務地・年収・休日・働き方など)</label>
+          <textarea id="f-cond" class="short" maxlength="2000" placeholder="例: 勤務地 東京/福岡、初任給 〇〇円、年間休日 120日、リモート週2"></textarea>
+        </div>
+        <div class="field">
           <label for="f-decide">決め手・結論</label>
           <textarea id="f-decide" class="short" maxlength="2000" placeholder="どちらにするか決めた理由、決めるための条件など"></textarea>
         </div>
@@ -1566,6 +1614,18 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       <button type="button" class="btn" id="r-close">閉じる</button>
     </div>
   </form>
+</div>
+
+<!-- 模擬面接 -->
+<div class="overlay" id="mkOverlay" hidden>
+  <div class="mk" role="dialog" aria-modal="true" aria-label="模擬面接">
+    <div class="mk-top"><span class="mono" id="mk-prog"></span><button type="button" class="btn sm" id="mk-end">終了</button></div>
+    <div class="mk-stage">
+      <div class="mk-bird" id="mk-bird" aria-hidden="true"></div>
+      <div class="mk-bubble" id="mk-bubble" aria-live="polite"></div>
+    </div>
+    <div class="mk-body" id="mk-body"></div>
+  </div>
 </div>
 
 <!-- 準備まとめ -->
@@ -2081,14 +2141,14 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       var lim = parseInt(s.limit, 10);
       return { id: s.id ? String(s.id) : 's' + i, label: String(s.label || ''), tid: s.tid ? String(s.tid) : '', body: String(s.body || ''), limit: lim > 0 && lim <= 5000 ? lim : 0 };
     });
-    var out = Object.assign({}, o, { events: evs, subs: subs, scores: cleanScores(o.scores), checks: cleanChecks(o.checks), review: String(o.review || ''), impression: String(o.impression || ''), pros: String(o.pros || ''), cons: String(o.cons || ''), decide: String(o.decide || ''), mypageUrl: validUrl(String(o.mypageUrl || '').trim()) ? String(o.mypageUrl).trim().slice(0, 1000) : '', mypageId: String(o.mypageId || '').slice(0, 200), skips: cleanSkips(o.skips) });
+    var out = Object.assign({}, o, { events: evs, subs: subs, scores: cleanScores(o.scores), checks: cleanChecks(o.checks), review: String(o.review || ''), impression: String(o.impression || ''), pros: String(o.pros || ''), cons: String(o.cons || ''), decide: String(o.decide || ''), cond: String(o.cond || '').slice(0, 2000), mypageUrl: validUrl(String(o.mypageUrl || '').trim()) ? String(o.mypageUrl).trim().slice(0, 1000) : '', mypageId: String(o.mypageId || '').slice(0, 200), skips: cleanSkips(o.skips) });
     delete out.nextDate;
     return out;
   }
   function toDoc(it) {
     return {
       name: it.name, kind: it.kind, role: it.role || '', status: it.status, next: it.next || '',
-      url: it.url || '', note: it.note || '', review: it.review || '', impression: it.impression || '', pros: it.pros || '', cons: it.cons || '', decide: it.decide || '', mypageUrl: it.mypageUrl || '', mypageId: it.mypageId || '', skips: it.skips || [], checks: it.checks || [], events: it.events || [], subs: it.subs || [], scores: it.scores || {},
+      url: it.url || '', note: it.note || '', review: it.review || '', impression: it.impression || '', pros: it.pros || '', cons: it.cons || '', decide: it.decide || '', cond: it.cond || '', mypageUrl: it.mypageUrl || '', mypageId: it.mypageId || '', skips: it.skips || [], checks: it.checks || [], events: it.events || [], subs: it.subs || [], scores: it.scores || {},
       createdAt: it.createdAt, updatedAt: it.updatedAt
     };
   }
@@ -2176,12 +2236,14 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       if (!b || x.e.date !== e.date) return;
       if (a.s < b.e && b.s < a.e) { out.push({ x: x, kind: 'over' }); return; }
       var gap = Math.max(a.s, b.s) - Math.min(a.e, b.e);
-      if (gap < 30 * 60000 && x.c.id !== c.id) out.push({ x: x, kind: 'tight' });
+      var inP = function (ev) { return !!String(ev.place || '').trim() && !/オンライン|online|zoom|teams|meet/i.test(ev.place); };
+      var far = inP(e) && inP(x.e) && String(e.place).trim() !== String(x.e.place).trim();
+      if (gap < (far ? 60 : 30) * 60000 && (x.c.id !== c.id || far)) out.push({ x: x, kind: 'tight', far: far });
     });
     return out;
   }
   function conflictText(cf) {
-    return (cf.kind === 'over' ? '重なり: ' : '間隔が短い: ') + timeLabel(cf.x.e) + ' ' + cf.x.c.name + ' ' + evTitle(cf.x.e) + (cf.kind === 'tight' ? '(移動に注意)' : '');
+    return (cf.kind === 'over' ? '重なり: ' : '間隔が短い: ') + timeLabel(cf.x.e) + ' ' + cf.x.c.name + ' ' + evTitle(cf.x.e) + (cf.kind === 'tight' ? (cf.far ? '(会場が違います。移動時間は足りそう?)' : '(移動に注意)') : '');
   }
   function gcalExtra(e) {
     var d = [];
@@ -2402,6 +2464,140 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (!b) return;
     remindOff = todayIso(); renderWeek();
   });
+  /* ---------- 今週のまとめ(先週の動きと今週の予定を1か所で) ---------- */
+  var wsOpen = null;
+  function weeklySumHtml() {
+    var td = todayIso(), dow = (parseDate(td).getDay() + 6) % 7;
+    var mon = isoAddDays(td, -dow), sun = isoAddDays(mon, 6), lmon = isoAddDays(mon, -7), lsun = isoAddDays(mon, -1);
+    var lastN = 0, lastDone = 0, pass = 0, fail = 0, esN = 0, ivN = 0, ups = [], dls = [];
+    items.forEach(function (c) {
+      if (c.status === 'out' && !c.events.length) return;
+      c.events.forEach(function (e) {
+        if (!e.date) return;
+        if (e.date >= lmon && e.date <= lsun) {
+          lastN++;
+          if (e.done) { lastDone++; if (e.type === 'deadline') esN++; if (e.type === 'interview') ivN++; }
+          if (e.result === 'pass') pass++; else if (e.result === 'fail') fail++;
+        }
+        if (e.date >= mon && e.date <= sun && !e.done && c.status !== 'out') { ups.push({ c: c, e: e }); if (DLT_TYPES.indexOf(e.type) >= 0 || e.type === 'deadline') dls.push({ c: c, e: e }); }
+      });
+    });
+    if (!lastN && !ups.length) return '';
+    ups.sort(function (a, b) { return evKey(a.e).localeCompare(evKey(b.e)); });
+    var byT = {}; ups.forEach(function (x) { var l = typeLabel(x.e.type); byT[l] = (byT[l] || 0) + 1; });
+    var nOver = 0; ups.forEach(function (x, i) { nOver += conflictsOf(x.c, x.e, ups.slice(i + 1)).filter(function (cf) { return cf.kind === 'over'; }).length; });
+    var lack = {}; ups.forEach(function (x) { var left = (x.c.checks || []).filter(function (k) { return !k.done; }).length; if (left) lack[x.c.id] = { n: x.c.name, left: left }; });
+    var lackL = Object.keys(lack).map(function (k) { return lack[k]; }).sort(function (a, b) { return b.left - a.left; }).slice(0, 3);
+    var now = new Date(), auto = dow === 6 && now.getHours() >= 17 || dow === 0;
+    var open = wsOpen === null ? auto : wsOpen;
+    var h = '<details class="wsum"' + (open ? ' open' : '') + '><summary>' + (auto ? '📋 ' : '') + '今週のまとめ <span class="mono">' + fmtMD(mon) + '〜' + fmtMD(sun) + '</span></summary>';
+    h += '<div class="ws-g"><section><h4>先週(' + fmtMD(lmon) + '〜' + fmtMD(lsun) + ')</h4>';
+    if (lastN) h += '<ul><li>予定 <b>' + lastN + '件</b>のうち <b>' + lastDone + '件</b>完了</li>' +
+      (esN || ivN ? '<li>' + (esN ? 'ES・書類提出 ' + esN + '件' : '') + (esN && ivN ? ' / ' : '') + (ivN ? '面接 ' + ivN + '回' : '') + '</li>' : '') +
+      (pass || fail ? '<li>結果: 通過 ' + pass + ' / 不合格 ' + fail + '</li>' : '') +
+      (lastN > lastDone ? '<li class="ws-w">未完了が ' + (lastN - lastDone) + '件あります(終わっていたら完了に)</li>' : '') + '</ul>';
+    else h += '<p class="hint">先週の予定はありません。</p>';
+    h += '</section><section><h4>今週これから</h4>';
+    if (ups.length) {
+      h += '<ul><li>予定 <b>' + ups.length + '件</b>' + (Object.keys(byT).length ? '(' + Object.keys(byT).map(function (l) { return esc(l) + byT[l]; }).join('・') + ')' : '') + '</li>' +
+        '<li>最初: <b>' + esc(ups[0].c.name) + '</b> ' + esc(fmtMD(ups[0].e.date)) + ' ' + esc(evTitle(ups[0].e)) + '</li>' +
+        (nOver ? '<li class="ws-w">時間が重なる予定が ' + nOver + '件</li>' : '') +
+        (lackL.length ? '<li class="ws-w">準備が残っている: ' + lackL.map(function (x) { return esc(x.n) + '(' + x.left + ')'; }).join('、') + '</li>' : '') + '</ul>';
+    } else h += '<p class="hint">今週の残りの予定はありません。</p>';
+    h += '</section></div></details>';
+    return h;
+  }
+  /* ---------- 志望度の見直し提案(志望度と実際の動き・準備のずれ) ---------- */
+  var frOpen = false;
+  function fitReviewList() {
+    var out = [], nowMs = Date.now();
+    items.forEach(function (c) {
+      if (ACTIVE.indexOf(c.status) < 0) return;
+      var sc = fitScore(c), idle = Math.floor((nowMs - (c.updatedAt || nowMs)) / 86400000);
+      var evs = c.events.filter(function (e) { return e.date; });
+      var nextN = null; evs.forEach(function (e) { if (e.done) return; var n = daysUntil(evDay(e)); if (n >= 0 && (nextN === null || n < nextN)) nextN = n; });
+      var left = (c.checks || []).filter(function (k) { return !k.done; }).length, tot = (c.checks || []).length;
+      var doneEv = evs.filter(function (e) { return e.done; }).length;
+      if (sc === null) { if (nextN !== null && nextN <= 7) out.push({ c: c, k: 'unrated', t: '志望度が未評価です。予定が近いので、いまの気持ちを入れておくと比べやすくなります。' }); return; }
+      var s1 = sc.toFixed(1);
+      if (sc >= 4 && nextN === null && idle >= 10) out.push({ c: c, k: 'idle', t: '志望度は高い(' + s1 + ')のに、' + idle + '日動きがありません。次の一手を決めませんか。' });
+      else if (sc >= 4 && nextN !== null && nextN <= 7 && tot && left / tot >= 0.5) out.push({ c: c, k: 'prep', t: '志望度は高い(' + s1 + ')のに、準備が ' + left + '/' + tot + ' 件残っています(' + (nextN === 0 ? '今日' : 'あと' + nextN + '日') + 'に予定)。' });
+      else if (sc <= 2.5 && (c.status === 'interview' || c.status === 'prei' || doneEv >= 3)) out.push({ c: c, k: 'low', t: '志望度は低め(' + s1 + ')ですが、選考が進んでいます。志望度を見直すか、続けるか決めてもよさそうです。' });
+    });
+    return out;
+  }
+  function fitReviewHtml() {
+    var L = fitReviewList(); if (!L.length) return '';
+    return '<details class="wsum fr"' + (frOpen ? ' open' : '') + '><summary>志望度の見直し <span class="mono">' + L.length + '件</span></summary><ul class="fr-l">' + L.slice(0, 5).map(function (x) {
+      return '<li><span><b>' + esc(x.c.name) + '</b>' + esc(x.t) + '</span><button type="button" class="mini" data-id="' + esc(x.c.id) + '" aria-label="' + esc(x.c.name) + 'を開く">開く</button></li>';
+    }).join('') + '</ul></details>';
+  }
+  /* ---------- 内定の回答期限と、他社の選考の同時進行 ---------- */
+  var ovOpen = null;
+  function offerViewHtml() {
+    var offers = items.filter(function (c) { return c.status === 'offer'; });
+    if (!offers.length) return '';
+    var others = [];
+    items.forEach(function (c) {
+      if (ACTIVE.indexOf(c.status) < 0) return;
+      c.events.forEach(function (e) {
+        if (!e.date) return;
+        if (!e.done && daysUntil(evDay(e)) >= 0 && RES_TYPES.indexOf(e.type) >= 0) others.push({ c: c, d: evDay(e), t: evTitle(e), kind: 'ev' });
+        else if (e.done && !e.result && e.resBy && daysUntil(e.resBy) >= 0) others.push({ c: c, d: e.resBy, t: evTitle(e) + 'の結果', kind: 'res' });
+      });
+    });
+    others.sort(function (a, b) { return a.d.localeCompare(b.d); });
+    var rows = offers.map(function (c) {
+      var rp = c.events.filter(function (e) { return e.type === 'reply' && !e.done && e.date; }).sort(function (a, b) { return a.date.localeCompare(b.date); })[0];
+      if (!rp) return { c: c, dl: null, n: null, before: [], after: [] };
+      var before = others.filter(function (o) { return o.d <= rp.date; }), after = others.filter(function (o) { return o.d > rp.date; });
+      return { c: c, dl: rp.date, n: daysUntil(rp.date), before: before, after: after };
+    }).sort(function (a, b) { return a.dl === null ? 1 : b.dl === null ? -1 : a.dl.localeCompare(b.dl); });
+    var warn = rows.filter(function (r) { return r.after.length; }).length;
+    var open = ovOpen === null ? warn > 0 : ovOpen;
+    function li(o) { return '<li><span class="mono">' + esc(fmtMD(o.d)) + '</span> ' + esc(o.c.name) + ' ' + esc(o.t) + '</li>'; }
+    var h = '<details class="wsum ov"' + (open ? ' open' : '') + '><summary>内定と選考の同時進行 <span class="mono">内定' + offers.length + '社' + (warn ? ' ・要確認' + warn : '') + '</span></summary><div class="ov-b">';
+    rows.forEach(function (r) {
+      h += '<section><h4><button type="button" class="ov-n" data-id="' + esc(r.c.id) + '">' + esc(r.c.name) + '</button></h4>';
+      if (r.dl === null) h += '<p class="hint">回答期限が未入力です。企業の「予定」に「返信期限」を入れると、他社の選考と照らして確認できます。</p>';
+      else {
+        h += '<p class="ov-l">回答期限 <b>' + esc(fmtMD(r.dl)) + '</b>(' + (r.n < 0 ? '期限を過ぎています' : r.n === 0 ? '今日' : 'あと' + r.n + '日') + ')</p>';
+        if (r.before.length) h += '<p class="ov-s">期限までにある他社の選考 ' + r.before.length + '件</p><ul>' + r.before.slice(0, 4).map(li).join('') + '</ul>';
+        if (r.after.length) h += '<p class="ov-s ws-w">期限より後に残る選考 ' + r.after.length + '件 → 結果が間に合いません。回答の延期を相談するか、辞退する選考を決めておくと安心です。</p><ul>' + r.after.slice(0, 4).map(li).join('') + '</ul>';
+        if (!r.before.length && !r.after.length) h += '<p class="hint">他社の進行中の選考はありません。</p>';
+      }
+      h += '</section>';
+    });
+    return h + '</div></details>';
+  }
+  /* ---------- お礼の連絡(面接・OB訪問・座談会のあと3日間、1タップで文面コピー) ---------- */
+  var THX_KEY = 'shukatsu-thx-v1', THX_TYPES = ['interview', 'ob', 'talk'];
+  function thxGet() { try { return JSON.parse(localStorage.getItem(THX_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function thxSet(id) { var m = thxGet(); m[id] = Date.now(); var ks = Object.keys(m); if (ks.length > 200) ks.sort(function (a, b) { return m[a] - m[b]; }).slice(0, ks.length - 200).forEach(function (k) { delete m[k]; }); try { localStorage.setItem(THX_KEY, JSON.stringify(m)); } catch (e) {} }
+  function thxList() {
+    var m = thxGet(), out = [];
+    items.forEach(function (c) {
+      if (c.status === 'out') return;
+      c.events.forEach(function (e) {
+        if (THX_TYPES.indexOf(e.type) < 0 || !e.done || !e.date || m[e.id]) return;
+        var n = -daysUntil(e.date); if (n >= 0 && n <= 3) out.push({ c: c, e: e, n: n });
+      });
+    });
+    return out.sort(function (a, b) { return a.n - b.n; });
+  }
+  function thxText(c, e) {
+    var iv = e.type === 'interview', what = iv ? '面接' : e.type === 'ob' ? 'OB・OG訪問' : 'お話しする機会';
+    return c.name + '\n〇〇 様\n\nお世話になっております。\n〇〇大学の〇〇(氏名)です。\n\n本日はお忙しい中、' + what + 'のお時間をいただき、誠にありがとうございました。\n' +
+      (iv ? '〇〇様のお話を伺い、貴社で働くイメージがより具体的になり、ますます志望度が高まりました。\n' : '〇〇のお話が特に印象に残り、今後の就職活動の参考になりました。\n') +
+      '\n今後ともご指導のほど、よろしくお願い申し上げます。\n\n〇〇大学 〇〇学部 〇〇(氏名)\nメール: 〇〇\n電話: 〇〇';
+  }
+  function thanksHtml() {
+    var L = thxList(); if (!L.length) return '';
+    return '<section class="wsum thx"><h2 class="thx-h">お礼の連絡 <span class="mono">' + L.length + '件</span></h2><ul class="thx-l">' + L.slice(0, 4).map(function (x) {
+      var k = esc(x.c.id) + '|' + esc(x.e.id);
+      return '<li><span><b>' + esc(x.c.name) + '</b>' + esc(typeLabel(x.e.type)) + ' · ' + (x.n === 0 ? '今日' : x.n === 1 ? '昨日' : x.n + '日前') + '</span><span class="thx-b"><button type="button" class="mini" data-thxc="' + k + '">文面コピー</button><button type="button" class="mini" data-thxd="' + esc(x.e.id) + '">送った</button></span></li>';
+    }).join('') + '</ul><p class="hint">当日〜翌日中に送るのが目安です。文面の〇〇は自分で書き換えてください。</p></section>';
+  }
   function renderWeek() {
     var box = $('weekBody');
     var ups = allUpcoming();
@@ -2526,7 +2722,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       }).join('') + '</ul></section>';
     }
     if (items.some(isSample)) html = '<p class="hint onb-s">サンプルが入っています。 <button type="button" class="mini" data-onb="rmsample">サンプルを消す</button></p>' + html;
-    box.innerHTML = heroHtml(ups) + remindHtml() + html;
+    box.innerHTML = heroHtml(ups) + weeklySumHtml() + fitReviewHtml() + offerViewHtml() + thanksHtml() + remindHtml() + html;
   }
 
   /* ---------- 画面: 企業(一覧) ---------- */
@@ -2551,7 +2747,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   function nz(s) { return String(s == null ? '' : s).normalize('NFKC').toLowerCase(); }
   function fieldsOf(it) {
     return [
-      ['企業名', it.name], ['職種', it.role], ['次にやること', it.next], ['クチコミ', it.review], ['所感', it.impression], ['迷いメモ', [it.pros, it.cons, it.decide].join(' ')], ['メモ', it.note],
+      ['企業名', it.name], ['職種', it.role], ['次にやること', it.next], ['クチコミ', it.review], ['所感', it.impression], ['迷いメモ', [it.pros, it.cons, it.decide, it.cond].join(' ')], ['メモ', it.note],
       ['予定', it.events.map(function (e) { return evTitle(e) + ' ' + e.log + ' ' + (e.place || '') + ' ' + (e.bring || ''); }).join(' ')],
       ['準備', it.checks.map(function (c) { return c.label; }).join(' ')],
       ['ES', it.subs.map(function (x) { return x.label + ' ' + x.body; }).join(' ')]
@@ -2758,6 +2954,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       trow('準備', sel.map(function (c) { return c.checks.length ? c.checks.filter(function (k) { return k.done; }).length + '/' + c.checks.length : '—'; })) +
       trow('良い点', sel.map(function (c) { return text(c.pros); })) +
       trow('気になる点', sel.map(function (c) { return text(c.cons); })) +
+      trow('条件', sel.map(function (c) { return text(c.cond); })) +
       trow('決め手', sel.map(function (c) { return text(c.decide); })) +
       trow('クチコミ', sel.map(function (c) { return text(c.review); })) +
       trow('所感', sel.map(function (c) { return text(c.impression); })) +
@@ -4476,6 +4673,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     $('f-pros').value = it ? (it.pros || '') : '';
     $('f-cons').value = it ? (it.cons || '') : '';
     $('f-decide').value = it ? (it.decide || '') : '';
+    $('f-cond').value = it ? (it.cond || '') : '';
     form.kind = it ? it.kind : (filterKind === 'main' ? 'main' : 'intern');
     form.status = it ? it.status : 'consider';
     fEvents = it ? sortEvents(it.events).map(function (e) { return Object.assign({}, e); }) : [];
@@ -4524,7 +4722,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     axes.forEach(function (a) { if (fScores[a.id] >= 1) sc[a.id] = fScores[a.id]; });
     var obj = {
       name: name, kind: form.kind, role: $('f-role').value.trim(), status: form.status,
-      next: $('f-next').value.trim(), url: url, note: $('f-note').value.trim(), review: $('f-review').value.trim(), impression: $('f-impr').value.trim(), pros: $('f-pros').value.trim(), cons: $('f-cons').value.trim(), decide: $('f-decide').value.trim(), mypageUrl: mpu, mypageId: $('f-mpid').value.trim(), skips: fSkips.slice(), checks: cleanChecks(fChecks), events: evs, subs: subs, scores: sc,
+      next: $('f-next').value.trim(), url: url, note: $('f-note').value.trim(), review: $('f-review').value.trim(), impression: $('f-impr').value.trim(), pros: $('f-pros').value.trim(), cons: $('f-cons').value.trim(), decide: $('f-decide').value.trim(), cond: $('f-cond').value.trim(), mypageUrl: mpu, mypageId: $('f-mpid').value.trim(), skips: fSkips.slice(), checks: cleanChecks(fChecks), events: evs, subs: subs, scores: sc,
       createdAt: (base && base.createdAt) || now, updatedAt: now
     };
     busy = true;
@@ -4857,7 +5055,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       out.companies[goodId(id) ? id : newId('c')] = {
         name: str(o.name, 200), kind: o.kind === 'main' ? 'main' : 'intern', role: str(o.role, 200),
         status: STATUS.some(function (s) { return s.key === o.status; }) ? o.status : 'consider',
-        next: str(o.next, 300), url: validUrl(str(o.url, 1000)) ? o.url : '', note: str(o.note, 5000), review: str(o.review, 5000), impression: str(o.impression, 5000), pros: str(o.pros, 2000), cons: str(o.cons, 2000), decide: str(o.decide, 2000), mypageUrl: o.mypageUrl || '', mypageId: str(o.mypageId, 200), skips: o.skips,
+        next: str(o.next, 300), url: validUrl(str(o.url, 1000)) ? o.url : '', note: str(o.note, 5000), review: str(o.review, 5000), impression: str(o.impression, 5000), pros: str(o.pros, 2000), cons: str(o.cons, 2000), decide: str(o.decide, 2000), cond: str(o.cond, 2000), mypageUrl: o.mypageUrl || '', mypageId: str(o.mypageId, 200), skips: o.skips,
         events: evs, subs: subs, scores: o.scores, checks: o.checks, createdAt: num(o.createdAt), updatedAt: num(o.updatedAt)
       };
       out.nc++;
@@ -4922,6 +5120,10 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       if (ev && RES_TYPES.indexOf(ev.type) >= 0 && !ev.result) { donePick = p[0] + '|' + p[1]; renderWeek(); } else markDone(p[0], p[1]);
       return;
     }
+    var tc = e.target.closest('[data-thxc]');
+    if (tc) { var tq = tc.getAttribute('data-thxc').split('|'), tcc = items.filter(function (x) { return x.id === tq[0]; })[0], tce = tcc && tcc.events.filter(function (x) { return x.id === tq[1]; })[0]; if (tcc && tce) copyText(thxText(tcc, tce), 'お礼の文面をコピーしました'); return; }
+    var td2 = e.target.closest('[data-thxd]');
+    if (td2) { thxSet(td2.getAttribute('data-thxd')); renderWeek(); return; }
     var rf = e.target.closest('[data-refl]');
     if (rf) { var rq = rf.getAttribute('data-refl').split('|'); openRefl(rq[0], rq[1], rf); return; }
     var pr = e.target.closest('[data-prep]');
@@ -4933,6 +5135,8 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     var rs = e.target.closest('[data-res]');
     if (rs) { var q = rs.getAttribute('data-res').split('|'); donePick = ''; markDone(q[0], q[1], q[2] || ''); return; }
     if (e.target.closest('[data-resx]')) { donePick = ''; renderWeek(); return; }
+    var ws = e.target.closest('.wsum > summary');
+    if (ws) { if (ws.parentNode.classList.contains('ov')) ovOpen = !ws.parentNode.open; else if (ws.parentNode.classList.contains('fr')) frOpen = !ws.parentNode.open; else wsOpen = !ws.parentNode.open; return; }
     var sm = e.target.closest('.restbox > summary');
     if (sm) { restOpen = !sm.parentNode.open; return; }
     if (e.target.closest('[data-outtoggle]')) { outOpen = !outOpen; renderList(); return; }
@@ -5045,6 +5249,83 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     persist('companies', reflRef.cid, obj).then(function () { closeOv('rOverlay'); toast('振り返りを保存しました'); })
       .catch(function (err) { fail(err, '保存'); }).then(function () { busy = false; });
   });
+
+  /* ---------- 模擬面接(小鳥が面接官。ストックの質問を吹き出しで出す) ---------- */
+  var MK_KEY = 'shukatsu-mock-v1', MK_N = 5;
+  var mk = { list: [], i: 0, res: [], step: 'ask' };
+  function mkLoad() { try { return JSON.parse(localStorage.getItem(MK_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function mkSaveRes(qid, r) {
+    var m = mkLoad(), o = m[qid] || { n: 0 }; o.n = (o.n || 0) + 1; o.r = r; o.t = Date.now(); m[qid] = o;
+    var ks = Object.keys(m); if (ks.length > 400) ks.sort(function (a, b) { return (m[a].t || 0) - (m[b].t || 0); }).slice(0, ks.length - 400).forEach(function (k) { delete m[k]; });
+    try { localStorage.setItem(MK_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function mkPick() {
+    var m = mkLoad(), pool = questions.filter(function (q) { return q.cat !== '逆質問' && String(q.q || '').trim(); });
+    var w = pool.map(function (q) {
+      var o = m[q.id], wt = 3;
+      if (o) wt = o.r === 'ng' ? 6 : o.r === 'mid' ? 4 : 1;
+      return { q: q, k: Math.random() * wt };
+    });
+    return w.sort(function (a, b) { return b.k - a.k; }).slice(0, MK_N).map(function (x) { return x.q; });
+  }
+  function mkSay(html) { $('mk-bubble').innerHTML = html; var b = $('mk-bird'); b.classList.add('talk'); setTimeout(function () { b.classList.remove('talk'); }, 1200); }
+  function mkRender() {
+    var body = $('mk-body'), n = mk.list.length;
+    $('mk-prog').textContent = mk.step === 'end' ? '結果' : (mk.i + 1) + ' / ' + n + ' 問目';
+    if (mk.step === 'end') {
+      var c = { ok: 0, mid: 0, ng: 0 }; mk.res.forEach(function (x) { c[x.r]++; });
+      var ngl = mk.res.filter(function (x) { return x.r !== 'ok'; });
+      mkSay(c.ng + c.mid === 0 ? 'お見事でした!全部しっかり答えられましたね。' : 'おつかれさまでした!' + (c.ng ? '「言えなかった」問題は、次回また出しますね。' : 'あと少しで完璧です。'));
+      body.innerHTML = '<div class="mk-sum"><span class="mk-c ok">言えた ' + c.ok + '</span><span class="mk-c mid">微妙 ' + c.mid + '</span><span class="mk-c ng">言えなかった ' + c.ng + '</span></div>' +
+        (ngl.length ? '<p class="hint">もう一度見直したい質問</p><ul class="mk-l">' + ngl.map(function (x) { return '<li>' + esc(x.q.q) + '</li>'; }).join('') + '</ul>' : '') +
+        '<div class="mk-act"><button type="button" class="btn primary" id="mk-again">もう一度やる</button><button type="button" class="btn" id="mk-close">ストックに戻る</button></div>';
+      return;
+    }
+    var q = mk.list[mk.i], cn = companyName(q.cid);
+    if (mk.step === 'ask') {
+      mkSay('<span class="chip t-n">' + esc(q.cat) + '</span><br>' + esc(q.q));
+      body.innerHTML = '<label class="hint" for="mk-ans">声に出して答えてみましょう。書いてもOKです(任意)。</label><textarea id="mk-ans" class="short" maxlength="3000" placeholder="ここに答えを書くこともできます"></textarea>' +
+        '<div class="mk-act"><button type="button" class="btn primary" id="mk-done">答えた</button><button type="button" class="btn" id="mk-skip">パス</button></div>';
+    } else {
+      mkSay('どうでしたか?自己採点してください。');
+      var mine = String(q.a || '').trim(), typed = mk.typed || '';
+      body.innerHTML = (mine ? '<div class="mk-ref"><b>ストックの答え</b><p>' + esc(mine.length > 300 ? mine.slice(0, 300) + '…' : mine) + '</p></div>' : '<p class="hint">この質問にはまだストックの答えがありません。' + (typed ? '' : '') + '</p>') +
+        (!mine && typed ? '<div class="mk-act"><button type="button" class="btn sm" id="mk-save">いま書いた答えをストックに保存</button></div>' : '') +
+        '<div class="mk-grade"><button type="button" class="btn" data-mkr="ok">言えた</button><button type="button" class="btn" data-mkr="mid">微妙</button><button type="button" class="btn" data-mkr="ng">言えなかった</button></div>';
+    }
+  }
+  function mkStart() {
+    var list = mkPick();
+    opener = document.activeElement && document.activeElement.id === 'mk-start2' ? $('mk-start2') : $('mk-start');
+    if (!list.length) { toast('質問がありません。「よく聞かれる質問を入れる」を先に押してください'); return; }
+    mk = { list: list, i: 0, res: [], step: 'ask', typed: '' };
+    var b = $('mk-bird'); if (!b.firstChild) b.innerHTML = MASCOT;
+    openOv('mkOverlay'); mkRender();
+  }
+  function mkNext(r) {
+    var q = mk.list[mk.i];
+    if (r) { mkSaveRes(q.id, r); mk.res.push({ q: q, r: r }); }
+    mk.i++; mk.typed = '';
+    if (mk.i >= mk.list.length) mk.step = 'end'; else mk.step = 'ask';
+    mkRender();
+  }
+  $('mk-start').addEventListener('click', mkStart);
+  $('mk-start2').addEventListener('click', mkStart);
+  $('mk-end').addEventListener('click', function () { closeOv('mkOverlay'); });
+  $('mk-body').addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'mk-done') { mk.typed = ($('mk-ans').value || '').trim(); mk.step = 'grade'; mkRender(); return; }
+    if (t.id === 'mk-skip') { mkNext(''); return; }
+    if (t.hasAttribute('data-mkr')) { mkNext(t.getAttribute('data-mkr')); return; }
+    if (t.id === 'mk-again') { mkStart2(); return; }
+    if (t.id === 'mk-close') { closeOv('mkOverlay'); return; }
+    if (t.id === 'mk-save') {
+      var q = mk.list[mk.i]; if (busy || !q) return; busy = true;
+      persist('questions', q.id, { q: q.q, cat: q.cat, a: mk.typed.slice(0, 5000), cid: q.cid || '', createdAt: q.createdAt, updatedAt: Date.now() })
+        .then(function () { toast('答えをストックに保存しました'); q.a = mk.typed; mkRender(); }).catch(function (err) { fail(err, '保存'); }).then(function () { busy = false; });
+    }
+  });
+  function mkStart2() { var list = mkPick(); if (!list.length) return; mk = { list: list, i: 0, res: [], step: 'ask', typed: '' }; mkRender(); }
 
   /* ---------- 簡易カレンダー(予定の重なりをパッと確認) ---------- */
   var calY = 0, calM = 0, calSel = '', calMode = 'm';
@@ -6382,13 +6663,39 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     ['逆質問', '社員の方が、この会社で働き続けている理由は何ですか'],
     ['その他', '入社後に身につけたいスキルは何ですか'],
     ['その他', '希望と違う部署に配属されたら、どうしますか'],
-    ['その他', '最近気になったニュースはありますか']
+    ['その他', '最近気になったニュースはありますか'],
+    /* 面接質問集(ネオマーケティング「新卒就活の面接で聞かれる質問集」)を参考に追加 */
+    ['自己PR', '最近、誰かから褒められたことはありますか'],
+    ['自己PR', '反対に、注意されたことはありますか'],
+    ['自己PR', 'これまでで一番達成感があったことは何ですか'],
+    ['自己PR', '休日はどのように過ごしていますか'],
+    ['自己PR', '尊敬している人はいますか'],
+    ['自己PR', '最近、人から感謝されたことはありますか'],
+    ['自己PR', '最近興味を持っていることは何ですか'],
+    ['自己PR', '最近買ってよかったものは何ですか'],
+    ['志望動機', 'なぜこの業界を志望していますか'],
+    ['ガクチカ', 'その経験から何を学び、社会でどう活かせると思いますか'],
+    ['ガクチカ', 'チームで何かに取り組んだ経験を教えてください'],
+    ['ガクチカ', '意見が合わない人がいたらどうしますか'],
+    ['ガクチカ', 'これまでで一番悔しかった経験は何ですか'],
+    ['ガクチカ', '学生生活でもう一度やり直せるなら何をしますか'],
+    ['強み・弱み', '苦手なことに取り組むとき、どうしていますか'],
+    ['その他', '5年後、どんな仕事をしていたいですか'],
+    ['その他', '将来、身につけたいスキルはありますか'],
+    ['その他', '最近気になったニュースはありますか'],
+    ['その他', 'もし今の専攻と違う仕事をするとしたら何を選びますか'],
+    ['逆質問', '面接官の方が、最も成長を実感したエピソードを教えてください'],
+    ['逆質問', '配属先のチーム構成や、日頃の雰囲気を教えてください'],
+    ['逆質問', '面接官の方が、この会社への入社を決めた一番の理由は何ですか'],
+    ['逆質問', '競合他社と比べた、御社の一番の強みは何だとお考えですか']
   ];
   function addPresetQs() {
     if (busy) return;
     var have = {};
     questions.forEach(function (q) { have[nz(q.q).replace(/\s+/g, '')] = 1; });
-    var add = PRESET_Q.filter(function (p) { return !have[nz(p[1]).replace(/\s+/g, '')]; });
+    var strip = function (t) { return nz(t).replace(/[\s　、。,.?？!！()（）]+/g, ''); };
+    var haveS = questions.map(function (q) { return strip(q.q); });
+    var add = PRESET_Q.filter(function (p) { var k = strip(p[1]); return !haveS.some(function (h) { return h === k || (h.length >= 8 && k.length >= 8 && (h.indexOf(k) >= 0 || k.indexOf(h) >= 0)); }); });
     if (!add.length) { toast('よく聞かれる質問は、すべて入っています'); return; }
     var now = Date.now();
     busy = true;
@@ -6438,7 +6745,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   function arr(v, max) { return Array.isArray(v) ? v.slice(0, max).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return Object.assign({}, x); }) : []; }
   var CD = mkDraft('c', {
     form: 'form', overlay: 'overlay',
-    ids: ['f-name', 'f-role', 'f-next', 'f-url', 'f-mpurl', 'f-mpid', 'f-note', 'f-review', 'f-impr', 'f-pros', 'f-cons', 'f-decide'],
+    ids: ['f-name', 'f-role', 'f-next', 'f-url', 'f-mpurl', 'f-mpid', 'f-note', 'f-review', 'f-impr', 'f-pros', 'f-cons', 'f-decide', 'f-cond'],
     key: function () { return editingId || 'new'; },
     extra: function () { return { kind: form.kind, status: form.status, events: fEvents, subs: fSubs, checks: fChecks, skips: fSkips, scores: fScores }; },
     meaningful: function () {
