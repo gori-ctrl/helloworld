@@ -998,6 +998,9 @@ html[data-fs="2"] { --fs: 1.28; }
 .onb-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .onb-s { margin: 0 0 8px; }
 .topone { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--a-bg); color: var(--a-fg); font-size: calc(14px * var(--fs)); }
+.ev-done-box { margin-top: 10px; border: 1px dashed var(--line, #ccc); border-radius: 12px; padding: 4px 10px 10px; }
+.ev-done-box > summary { cursor: pointer; padding: 8px 0; color: var(--muted); font-weight: 700; }
+.qa-foot { position: sticky; bottom: 0; background: var(--surface, #fff); padding: 10px 0 2px; z-index: 2; }
 .ev-q { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
 .ev-q .mini { margin: 0; min-height: 32px; padding-top: 0; padding-bottom: 0; }
 .topone-a { display: flex; gap: 6px; margin-left: auto; }
@@ -1229,7 +1232,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   <div id="panel-week" role="tabpanel" aria-labelledby="tab-week">
     <div class="week-h">
       <p class="summary" id="weekSummary"></p>
-      <span class="week-btns"><button type="button" class="btn sm" id="mailBtn">メールから予定を追加</button><button type="button" class="btn sm" id="mk-start2">🎤 模擬面接</button><button type="button" class="btn sm" id="icsBtn" hidden>カレンダーに入れる</button></span>
+      <span class="week-btns"><button type="button" class="btn sm primary" id="qaBtn">＋ 予定をさっと追加</button><button type="button" class="btn sm" id="mailBtn">メールから予定を追加</button><button type="button" class="btn sm" id="mk-start2">🎤 模擬面接</button><button type="button" class="btn sm" id="icsBtn" hidden>カレンダーに入れる</button></span>
     </div>
     <div id="weekBody"></div>
   </div>
@@ -1325,6 +1328,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       <div class="controls">
         <input type="search" id="qSearch" autocomplete="off" placeholder="質問・答え・企業名で検索" aria-label="面接の質問を検索">
         <div class="chips" id="qChips"></div>
+        <div class="chips" id="qChips2"></div>
         <div id="q-rank"></div>
         <div class="q-tools"><button type="button" class="btn sm primary" id="mk-start">模擬面接を始める</button><button type="button" class="btn sm" id="q-preset">よく聞かれる質問を入れる</button></div>
       </div>
@@ -1672,6 +1676,21 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   </div>
 </div>
 
+<!-- 予定をさっと追加 -->
+<div class="overlay" id="qaOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qaTitle">
+    <h3 id="qaTitle">予定をさっと追加</h3>
+    <div class="field"><label for="qa-name">企業名</label><input type="text" id="qa-name" list="coList" maxlength="200" autocomplete="off" placeholder="企業名(登録ずみなら候補が出ます)"></div>
+    <div class="field" id="qa-kindw" hidden><label>新しい企業です。区分は?</label><div class="chips"><button type="button" class="fchip" data-qak="intern" aria-pressed="false">インターン</button><button type="button" class="fchip" data-qak="main" aria-pressed="true">本選考</button></div></div>
+    <div class="field"><label for="qa-type">予定の種類</label><select id="qa-type"></select></div>
+    <div class="field"><label for="qa-date">日付</label><input type="date" id="qa-date"><div class="ev-q"><button type="button" class="mini" data-qad="0">今日</button><button type="button" class="mini" data-qad="1">明日</button><button type="button" class="mini" data-qad="7">1週間後</button><button type="button" class="mini" data-qad="fri">金曜</button></div></div>
+    <div class="field"><label for="qa-time">時刻(わかれば)</label><input type="time" id="qa-time"><div class="ev-q"><button type="button" class="mini" data-qat="10:00">10:00</button><button type="button" class="mini" data-qat="13:00">13:00</button><button type="button" class="mini" data-qat="14:00">14:00</button><button type="button" class="mini" data-qat="15:00">15:00</button></div></div>
+    <div class="field"><label for="qa-title">内容(任意)</label><input type="text" id="qa-title" maxlength="200" placeholder="例: オンライン説明会、一次面接"></div>
+    <p class="err" id="qa-err" role="alert" hidden></p>
+    <div class="brow qa-foot"><button type="button" class="btn primary" id="qa-save">追加</button><button type="button" class="btn" id="qa-close">閉じる</button></div>
+  </div>
+</div>
+
 <!-- メールから予定を追加 -->
 <div class="overlay" id="mOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
@@ -1681,7 +1700,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       <label for="m-text">メールの本文(ここに貼り付けると、自動で読み取ります)</label>
       <textarea id="m-text" class="tall" placeholder="ここに貼り付けます"></textarea>
     </div>
-    <div class="brow"><button type="button" class="btn" id="m-parse">読み取る</button><button type="button" class="btn" id="m-img">画像・PDFから読み取る</button><input type="file" id="m-file" accept="image/*,application/pdf" multiple hidden></div>
+    <div class="brow"><button type="button" class="btn" id="m-clip">貼り付けて読み取る</button><button type="button" class="btn" id="m-parse">読み取る</button><button type="button" class="btn" id="m-img">画像・PDFから読み取る</button><input type="file" id="m-file" accept="image/*,application/pdf" multiple hidden></div>
     <p class="hint" id="m-ocr" hidden></p>
     <p class="hint">画像・PDFは、通信できる状態で使います(初回だけ文字認識のデータを読み込みます)。本文が大きく写るスクリーンショットほど正確です。読み取り結果は、元の画像と見比べて確かめてください。</p>
     <div class="m-qbar" id="m-qbar" hidden><span id="m-qn"></span><button type="button" class="mini" id="m-qgo">まとめて確認</button><button type="button" class="mini" id="m-qclr">空にする</button></div>
@@ -2029,7 +2048,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   var loaded = false;
   var store = null;
   var tab = 'week', av = 'list', sv = 'tpl';
-  var boardOn = false, filterStatus = 'all', filterKind = 'all', filterCat = 'all', qCat = 'all', qText = '', phCat = 'all', cmpSel = [], tText = '', cQuery = '', cSort = 'due', cFlags = {};
+  var boardOn = false, filterStatus = 'all', filterKind = 'all', filterCat = 'all', qCat = 'all', qFlt = '', qText = '', phCat = 'all', cmpSel = [], tText = '', cQuery = '', cSort = 'due', cFlags = {};
   var editingId = null, editingTid = null, editingQid = null;
   var form = { kind: 'intern', status: 'consider' };
   var tform = { cat: CATS[0] }, qform = { cat: QCATS[0] };
@@ -3199,6 +3218,13 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       html += '<button type="button" class="fchip" data-qc="' + esc(c) + '" aria-pressed="' + (qCat === c) + '">' + esc(c) + ' <span class="mono">' + (counts[c] || 0) + '</span></button>';
     });
     $('qChips').innerHTML = html;
+    var mkm = {}; try { mkm = mkLoad() || {}; } catch (e) {}
+    var nEmpty = questions.filter(function (q) { return q.cat !== '逆質問' && !String(q.a || '').trim(); }).length;
+    var nWeak = questions.filter(function (q) { return mkm[q.id] && (mkm[q.id].r === 'ng' || mkm[q.id].r === 'mid'); }).length;
+    $('qChips2').innerHTML = [['', 'すべて表示', questions.length], ['empty', '答えがまだ', nEmpty], ['weak', '模擬面接で苦手', nWeak]].map(function (f) {
+      return '<button type="button" class="fchip" data-qf="' + f[0] + '" aria-pressed="' + (qFlt === f[0]) + '">' + f[1] + ' <span class="mono">' + f[2] + '</span></button>';
+    }).join('');
+    $('qChips2').hidden = !questions.length;
     var list = $('qList');
     if (!loaded) { list.innerHTML = '<li class="empty"><b>読み込み中</b>保存した質問がここに並びます。</li>'; return; }
     if (!questions.length) {
@@ -3208,6 +3234,8 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     var t = qText.trim().toLowerCase();
     var vis = questions.filter(function (q) {
       if (qCat !== 'all' && q.cat !== qCat) return false;
+      if (qFlt === 'empty' && (q.cat === '逆質問' || String(q.a || '').trim())) return false;
+      if (qFlt === 'weak' && !(mkm[q.id] && (mkm[q.id].r === 'ng' || mkm[q.id].r === 'mid'))) return false;
       if (!t) return true;
       return (q.q + ' ' + q.a + ' ' + companyName(q.cid)).toLowerCase().indexOf(t) >= 0;
     }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
@@ -4483,10 +4511,19 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     }
   }
   var KQ = '<div class="ev-kq"><span class="hint">インターン本番とは別の予定として:</span><button type="button" class="mini" data-evkind="test">＋ テストセンター受検</button><button type="button" class="mini" data-evkind="fare">＋ 交通費申請</button></div>';
+  /* 完了した予定が2件以上たまったら、「完了した予定」にたたむ(開くと全部見える) */
+  var evDoneOpen = false;
+  function evStackHtml() {
+    var dn = fEvents.filter(function (e) { return e.done; }).length;
+    if (dn < 2 || dn >= fEvents.length) return '<div class="stack">' + fEvents.map(evHtml).join('') + '</div>';
+    var up = '', dh = '';
+    fEvents.forEach(function (e, i) { if (e.done) dh += evHtml(e, i); else up += evHtml(e, i); });
+    return '<div class="stack">' + up + '</div><details class="ev-done-box" data-evdone' + (evDoneOpen ? ' open' : '') + '><summary>完了した予定 <span class="mono">' + dn + '件</span></summary><div class="stack">' + dh + '</div></details>';
+  }
   function renderEv() {
     var box = $('ev-list');
     box.innerHTML = fEvents.length
-      ? '<div class="stack">' + fEvents.map(evHtml).join('') + '</div><button type="button" class="btn sm sub-add-b" data-evaddb' + (fEvents.length >= MAX_EV ? ' disabled' : '') + '>＋ 予定を追加</button>' + KQ
+      ? evStackHtml() + '<button type="button" class="btn sm sub-add-b" data-evaddb' + (fEvents.length >= MAX_EV ? ' disabled' : '') + '>＋ 予定を追加</button>' + KQ
       : '<p class="hint">まだ予定がありません。右上の「＋ 予定」から追加できます。</p>' + KQ;
     $('ev-add').disabled = fEvents.length >= MAX_EV;
     syncAllEvN();
@@ -5344,7 +5381,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     { k: 'it', label: 'IT・データ', re: /プログラミング|ツール|開発|分析|データ|エンジニア|システム|アルゴリズム|機械学習|SQL|Python/i },
     { k: 'fin', label: '金融', re: /金融|お金|資産|銀行|保険|証券/ },
     { k: 'trade', label: '商社・小売・サービス', re: /接客|販売|営業|お客様|売上|利益/ },
-    { k: 'mfg', label: 'メーカー・技術職', re: /ものづくり|研究・実験|実験|品質|安全|製造|設計/ },
+    { k: 'mfg', label: 'メーカー・技術職', re: /ものづくり|研究・実験|実験|品質|安全|製造|設計|製品/ },
     { k: 'cons', label: 'コンサル・広告・マスコミ', re: /身近な課題|論理的|広告/ },
     { k: 'other', label: 'その他(基本の質問のみ)', re: null }
   ];
@@ -5372,12 +5409,14 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     $('mk-prog').textContent = mk.step === 'pick' ? '準備' : mk.step === 'end' ? '結果' : (mk.i + 1) + ' / ' + n + ' 問目';
     if (mk.step === 'pick') {
       mkSay('面接を始める前に、受ける業界を教えてください。専門の質問は、その業界のものだけ出します。自己紹介などの基本の質問は、どの業界でも出ます。');
-      body.innerHTML = '<div class="mk-ind" role="radiogroup" aria-label="業界">' + MK_IND.map(function (d) {
+      var rs = mkResLoad();
+      body.innerHTML = (rs ? '<div class="mk-act"><button type="button" class="btn primary" id="mk-resume">前回の続きから(あと' + rs.n + '問)</button></div>' : '') + '<div class="mk-ind" role="radiogroup" aria-label="業界">' + MK_IND.map(function (d) {
         return '<button type="button" class="btn mk-i' + (mk.ind === d.k ? ' on' : '') + '" role="radio" aria-checked="' + (mk.ind === d.k) + '" data-mki="' + d.k + '">' + esc(d.label) + '</button>';
       }).join('') + '</div><div class="mk-act"><button type="button" class="btn primary" id="mk-go"' + (mk.ind ? '' : ' disabled') + '>この業界で始める</button></div>';
       return;
     }
     if (mk.step === 'end') {
+      try { localStorage.removeItem(MK_RES_KEY); } catch (e) {}
       var c = { ok: 0, mid: 0, ng: 0 }; mk.res.forEach(function (x) { c[x.r]++; });
       var ngl = mk.res.filter(function (x) { return x.r !== 'ok'; });
       mkSay(c.ng + c.mid === 0 ? 'お見事でした!全部しっかり答えられましたね。' : 'おつかれさまでした!' + (c.ng ? '「言えなかった」問題は、次回また出しますね。' : 'あと少しで完璧です。'));
@@ -5423,9 +5462,26 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (r) { mkSaveRes(q.id, r); mk.res.push({ q: q, r: r }); }
     mkAdv();
   }
+  /* 途中でやめても、次に開いたとき「前回の続きから」で再開できる(この端末の中だけ・3日間) */
+  var MK_RES_KEY = 'shukatsu-mock-resume';
+  function mkResLoad() {
+    try {
+      var v = JSON.parse(localStorage.getItem(MK_RES_KEY) || 'null');
+      if (!v || !Array.isArray(v.ids) || Date.now() - (v.t || 0) > 3 * 86400000) return null;
+      var left = v.ids.slice(v.i).filter(function (id) { return questions.some(function (q) { return q.id === id; }); });
+      return left.length ? { v: v, n: left.length } : null;
+    } catch (e) { return null; }
+  }
+  function mkResSave() {
+    try {
+      if (mk.step === 'end' || mk.i < 1 || mk.i >= mk.list.length) { localStorage.removeItem(MK_RES_KEY); return; }
+      localStorage.setItem(MK_RES_KEY, JSON.stringify({ t: Date.now(), ind: mk.ind, i: mk.i, ids: mk.list.map(function (q) { return q.id; }), res: mk.res.map(function (x) { return { id: x.q.id, r: x.r }; }) }));
+    } catch (e) {}
+  }
   function mkAdv() {
     mk.i++; mk.typed = '';
     if (mk.i >= mk.list.length) mk.step = 'end'; else mk.step = 'ask';
+    mkResSave();
     mkRender();
   }
   $('svq-yes').addEventListener('click', function () { svDone(true); });
@@ -5440,6 +5496,14 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (t.hasAttribute('data-mkr')) { mkReact(t.getAttribute('data-mkr')); return; }
     if (t.id === 'mk-nx') { mkAdv(); return; }
     if (t.hasAttribute('data-mki')) { mk.ind = t.getAttribute('data-mki'); mkRender(); return; }
+    if (t.id === 'mk-resume') {
+      var rs2 = mkResLoad(); if (!rs2) { mkRender(); return; }
+      var byId = {}; questions.forEach(function (q) { byId[q.id] = q; });
+      var lst = rs2.v.ids.map(function (id) { return byId[id]; }), done0 = rs2.v.ids.slice(0, rs2.v.i).filter(function (id) { return byId[id]; }).length;
+      lst = lst.filter(Boolean);
+      mk = { list: lst, i: Math.min(done0, lst.length - 1), res: (rs2.v.res || []).filter(function (x) { return byId[x.id]; }).map(function (x) { return { q: byId[x.id], r: x.r }; }), step: 'ask', typed: '', ind: rs2.v.ind || mk.ind };
+      mkRender(); return;
+    }
     if (t.id === 'mk-go') { try { localStorage.setItem(MK_IND_KEY, mk.ind); } catch (er) {} mkStart2(); return; }
     if (t.id === 'mk-again') { mkStart2(); return; }
     if (t.id === 'mk-close') { closeOv('mkOverlay'); return; }
@@ -6395,6 +6459,10 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     var b = e.target.closest('button'); if (!b) return;
     qCat = b.getAttribute('data-qc'); render();
   });
+  $('qChips2').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-qf]'); if (!b) return;
+    qFlt = b.getAttribute('data-qf'); renderQ();
+  });
   $('phChips').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     phCat = b.getAttribute('data-pc'); renderPh();
@@ -6446,6 +6514,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       if (b2) b2.hidden = !logQs(e.target.value).length;
     }
   }
+  $('ev-list').addEventListener('toggle', function (e) { if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-evdone')) evDoneOpen = e.target.open; }, true);
   $('ev-list').addEventListener('input', evField);
   $('ev-list').addEventListener('change', evField);
   function isoPlus(n) {
@@ -6825,7 +6894,52 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     ['専門・技術', '品質や安全について、どう考えますか'],
     ['専門・技術', '身近な課題を一つ挙げ、どう解決しますか'],
     ['専門・技術', '論理的に考えて、周囲を動かした経験はありますか'],
-    ['専門・技術', '最近印象に残った広告やサービスは何ですか']
+    ['専門・技術', '最近印象に残った広告やサービスは何ですか'],
+    ['志望動機', '当社の商品・サービスで、気になっているものはありますか。理由も教えてください'],
+    ['志望動機', '当社の商品やサービスを、実際に使ったことはありますか。どう感じましたか'],
+    ['志望動機', '当社の商品を、友人におすすめするなら何と伝えますか'],
+    ['志望動機', '競合の商品と比べて、当社の商品の違いはどこにあると思いますか'],
+    ['志望動機', '当社の商品・サービスを、もっと選ばれるものにするには何が必要だと思いますか'],
+    ['志望動機', '当社の最近のニュースや取り組みで、印象に残ったものはありますか'],
+    ['志望動機', '当社の理念や価値観で、共感したところはどこですか'],
+    ['志望動機', '当社のどの職種・部署で働きたいですか。その理由も教えてください'],
+    ['志望動機', '入社して最初に取り組みたいことは何ですか'],
+    ['志望動機', '当社を知ったきっかけは何ですか'],
+    ['志望動機', '当社の社員の方と話して、どんな印象を持ちましたか'],
+    ['志望動機', '内定が複数出たら、何を基準に入社先を決めますか'],
+    ['志望動機', '今の就職活動の状況と、志望している業界を教えてください'],
+    ['志望動機', '転勤や配属先について、どう考えていますか'],
+    ['志望動機', '当社で、どんな価値を届けたいですか'],
+    ['専門・技術', '当社の製品で、特に魅力を感じたものはどれですか'],
+    ['専門・技術', '製品の改良や新製品のアイデアがあるとしたら、どんなものですか'],
+    ['専門・技術', 'BtoCとBtoB、どちらの製品づくりに惹かれますか。その理由も教えてください'],
+    ['専門・技術', '製品の使いやすさや品質を高めるために、何が大切だと思いますか'],
+    ['専門・技術', '新しい商品を売り出すとき、どんな点を重視しますか'],
+    ['専門・技術', '学んできた技術や知識を、製品づくりにどう活かしたいですか'],
+    ['自己PR', '趣味や特技について教えてください'],
+    ['自己PR', '最近、続けていることはありますか'],
+    ['自己PR', 'あなたを動物や色にたとえると何ですか。その理由も教えてください'],
+    ['自己PR', 'プレッシャーのかかる場面で、どう乗り切りますか'],
+    ['ガクチカ', '目標を達成するために、工夫したことは何ですか'],
+    ['ガクチカ', 'その経験で一番困難だった場面と、乗り越え方を教えてください'],
+    ['ガクチカ', '数字で示せる成果はありますか'],
+    ['ガクチカ', '周囲を巻き込んで進めた経験はありますか'],
+    ['強み・弱み', 'あなたの短所は、仕事でどう出そうですか。どう防ぎますか'],
+    ['強み・弱み', 'あなたの強みは、入社後どう活かせますか'],
+    ['その他', '普段、どうやって情報収集をしていますか'],
+    ['その他', '最近気になった商品やサービスはありますか。なぜ気になりましたか'],
+    ['その他', '学生と社会人の違いは何だと思いますか'],
+    ['その他', '関心のある社会課題はありますか'],
+    ['その他', '今後伸びると思う市場や技術は何ですか'],
+    ['その他', 'あなたにとって、働くとはどういうことですか'],
+    ['その他', '働くうえで大切にしたいことは何ですか'],
+    ['その他', '一緒に働きたい人と、苦手な人の特徴を教えてください'],
+    ['その他', '上司や同僚と意見が合わないとき、どうしますか'],
+    ['逆質問', '1日の仕事の流れを教えてください'],
+    ['逆質問', '今日の面接で、改善した方がいい点があれば教えてください'],
+    ['逆質問', '若手社員の活躍事例を教えてください'],
+    ['逆質問', 'チームの雰囲気や、仕事の進め方を教えてください'],
+    ['逆質問', 'この会社の魅力と、これからの課題を教えてください']
   ];
   function addPresetQs() {
     if (busy) return;
@@ -6834,6 +6948,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     var strip = function (t) { return nz(t).replace(/[\s　、。,.?？!！()（）]+/g, ''); };
     var haveS = questions.map(function (q) { return strip(q.q); });
     var add = PRESET_Q.filter(function (p) { var k = strip(p[1]); return !haveS.some(function (h) { return h === k || (h.length >= 8 && k.length >= 8 && (h.indexOf(k) >= 0 || k.indexOf(h) >= 0)); }); });
+    var seenK = {}; add = add.filter(function (p) { var k = strip(p[1]); if (seenK[k]) return false; seenK[k] = 1; return true; });
     if (!add.length) { toast('よく聞かれる質問は、すべて入っています'); return; }
     var now = Date.now();
     busy = true;
@@ -8240,6 +8355,61 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       .then(function () { busy = false; });
   }
   $('mailBtn').addEventListener('click', function (e) { openMail(e.currentTarget); });
+  /* コピーしたメールを、貼り付けボタン1つで読み取る */
+  $('m-clip').addEventListener('click', function () {
+    var rd = navigator.clipboard && navigator.clipboard.readText;
+    if (!rd) { merr('この端末では、ボタンから貼り付けられません。欄を長押しして貼り付けてください。'); return; }
+    navigator.clipboard.readText().then(function (t) {
+      t = String(t || '');
+      if (t.trim().length < 15) { merr('コピーしたメールが見つかりません。先にメール本文をコピーしてください。'); return; }
+      $('m-text').value = t; merr(''); var b = $('m-parse'); if (b && !b.disabled) b.click();
+    }).catch(function () { merr('貼り付けを許可してもらえませんでした。欄を長押しして貼り付けてください。'); });
+  });
+  /* ---------- 予定をさっと追加(今週の画面から、1画面で) ---------- */
+  var qaKind = 'main';
+  function qaErr(t) { var e = $('qa-err'); e.textContent = t || ''; e.hidden = !t; }
+  function qaFind() { var nm = nz($('qa-name').value).replace(/\s+/g, ''); return nm ? items.filter(function (c) { return nz(c.name).replace(/\s+/g, '') === nm; })[0] || null : null; }
+  function qaSyncKind() { $('qa-kindw').hidden = !($('qa-name').value.trim() && !qaFind()); }
+  function openQA(trigger) {
+    opener = trigger || null;
+    $('qa-type').innerHTML = EVTYPES.map(function (t) { return '<option value="' + t.key + '">' + esc(t.label) + '</option>'; }).join('');
+    $('qa-type').value = lastEvType();
+    ['qa-name', 'qa-date', 'qa-time', 'qa-title'].forEach(function (id) { $(id).value = ''; });
+    qaKind = 'main'; Array.prototype.forEach.call(document.querySelectorAll('[data-qak]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-qak') === qaKind)); });
+    qaErr(''); qaSyncKind(); openOv('qaOverlay');
+    setTimeout(function () { try { $('qa-name').focus(); } catch (e) {} }, 80);
+  }
+  $('qaBtn').addEventListener('click', function (e) { openQA(e.currentTarget); });
+  $('qa-close').addEventListener('click', function () { closeOv('qaOverlay'); });
+  $('qa-name').addEventListener('input', qaSyncKind);
+  $('qaOverlay').addEventListener('click', function (e) {
+    var k = e.target.closest('[data-qak]');
+    if (k) { qaKind = k.getAttribute('data-qak'); Array.prototype.forEach.call(document.querySelectorAll('[data-qak]'), function (b) { b.setAttribute('aria-pressed', String(b === k)); }); return; }
+    var d = e.target.closest('[data-qad]');
+    if (d) { var v = d.getAttribute('data-qad'); $('qa-date').value = isoPlus(v === 'fri' ? nextFriday() : Number(v)); return; }
+    var t = e.target.closest('[data-qat]');
+    if (t) { $('qa-time').value = t.getAttribute('data-qat'); }
+  });
+  $('qa-save').addEventListener('click', function () {
+    if (busy) return;
+    var name = $('qa-name').value.trim(), date = $('qa-date').value, type = $('qa-type').value;
+    if (!name) { qaErr('企業名を入れてください。'); $('qa-name').focus(); return; }
+    if (!date) { qaErr('日付を入れてください。'); $('qa-date').focus(); return; }
+    try { localStorage.setItem(LAST_TYPE_KEY, type); } catch (e) {}
+    var c = qaFind(), now = Date.now(), p, obj;
+    var ev = { id: newId('e'), type: type, date: date, time: $('qa-time').value, title: $('qa-title').value.trim(), log: '', feel: '', result: '', endDate: '', endTime: '', place: '', link: '', bring: '', done: false };
+    if (c) { obj = toDoc(c); obj.events = obj.events.concat([ev]); obj.updatedAt = now; p = persist('companies', c.id, obj); }
+    else {
+      obj = { name: name, kind: qaKind, role: '', status: 'consider', next: '', url: '', note: '', review: '', impression: '', pros: '', cons: '', decide: '', mypageUrl: '', mypageId: '',
+        skips: prefs.internNoInterview && qaKind === 'intern' ? ['interview'] : [], checks: DEFAULT_CHECKS.map(function (l) { return { id: newId('k'), label: l, done: false }; }),
+        events: [ev], subs: [], scores: {}, createdAt: now, updatedAt: now };
+      p = persist('companies', newId('c'), obj);
+    }
+    busy = true; qaErr('');
+    p.then(function () { closeOv('qaOverlay'); toast((c ? c.name : name) + 'に' + typeLabel(type) + ' ' + fmtMD(date) + 'を追加しました'); })
+      .catch(function (e) { fail(e, '追加'); })
+      .then(function () { busy = false; });
+  });
   /* メール欄に貼り付けたら、「読み取る」を押さなくても自動で読み取る(空の欄に貼ったときだけ) */
   $('m-text').addEventListener('paste', function (e) {
     var ta = e.target, before = ta.value;
