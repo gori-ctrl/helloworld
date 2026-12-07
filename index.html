@@ -1000,6 +1000,31 @@ html[data-fs="2"] { --fs: 1.28; }
 .topone { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--a-bg); color: var(--a-fg); font-size: calc(14px * var(--fs)); }
 .ev-done-box { margin-top: 10px; border: 1px dashed var(--line, #ccc); border-radius: 12px; padding: 4px 10px 10px; }
 .ev-done-box > summary { cursor: pointer; padding: 8px 0; color: var(--muted); font-weight: 700; }
+.ts-seg { margin: 0 0 12px; }
+.kseg button { padding-left: 8px; padding-right: 8px; white-space: nowrap; flex: 1; }
+#kOverlay .kpane[data-kp="d"] .brow { margin: 8px 0; }
+.ts-seg button { padding: 8px 18px; }
+.fl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.fl-t { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--fs)); }
+.fl-t th, .fl-t td { padding: 8px 4px; text-align: center; border-bottom: 1px solid var(--line); }
+.fl-t thead th { color: var(--muted); font-weight: 700; font-size: calc(11.5px * var(--fs)); white-space: nowrap; }
+.fl-t tbody tr:last-child th, .fl-t tbody tr:last-child td { border-bottom: 0; }
+.fl-t tbody th { text-align: left; padding-left: 10px; min-width: 120px; max-width: 170px; font-weight: 700; }
+.fl-name { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; display: block; overflow-wrap: anywhere; min-height: 28px; }
+.fl-n { display: block; font-weight: 400; font-size: calc(11px * var(--fs)); color: var(--muted); }
+.fl-m { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 50%; font-weight: 800; color: var(--muted); }
+.fl-m.on { background: #DCEFD9; color: #2E6B2A; }
+.fl-m.cur { background: #FBE3C8; color: #B5561F; }
+.fl-m.ng { background: #F6D6D3; color: #A33B33; }
+.fl-m.skip { color: var(--muted); opacity: .7; }
+.fl-key { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: calc(11.5px * var(--fs)); color: var(--muted); margin: 10px 0 0; }
+.fl-key .fl-m { width: 20px; height: 20px; font-size: 11px; }
+.fl-out { margin-top: 12px; } .fl-out > summary { cursor: pointer; padding: 8px 0; color: var(--muted); font-weight: 700; }
+.self-f { margin-bottom: 14px; } .self-f .hint { margin: 2px 0 6px; }
+.self-r { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; color: var(--muted); }
+.self-count { margin: 4px 0 12px; color: var(--muted); }
+.q-self { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 8px; }
+.q-self .mini { margin: 0; min-height: 32px; }
 .qa-foot { position: sticky; bottom: 0; background: var(--surface, #fff); padding: 10px 0 2px; z-index: 2; }
 .ev-q { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
 .ev-q .mini { margin: 0; min-height: 32px; padding-top: 0; padding-bottom: 0; }
@@ -1216,7 +1241,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     <span class="bird-slot perch" id="birdPerch"></span>
     <div class="hdr-r">
       <span class="sync" id="sync">接続中</span>
-      <button type="button" class="btn sm" id="skinBtn">表示</button>
+      <button type="button" class="btn sm" id="skinBtn">設定</button>
       <button type="button" class="btn sm" id="backupBtn" hidden>バックアップ</button>
     </div>
   </header>
@@ -1244,6 +1269,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
         <button type="button" data-av="compare" aria-pressed="false">志望度の比較</button>
         <button type="button" data-av="funnel" aria-pressed="false">通過率</button>
         <button type="button" data-av="stats" aria-pressed="false">活動量</button>
+        <button type="button" data-av="flow" aria-pressed="false">進み具合</button>
         <button type="button" data-av="mp" aria-pressed="false">マイページ</button>
       </div>
     </div>
@@ -1283,6 +1309,10 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     <div id="av-stats" hidden>
       <div id="stBody"></div>
     </div>
+    <div id="av-flow" hidden>
+      <p class="hint">企業ごとの選考の進み具合を、1枚の表で見られます。企業名を押すと編集できます。</p>
+      <div id="flowBody"></div>
+    </div>
     <div id="av-mp" hidden>
       <p class="hint">企業ごとのマイページのURLとIDだけを並べています。タップでコピー、企業名を押すと編集できます。パスワードは保存しないでください。</p>
       <div class="searchbar mp-search"><input type="search" id="mpSearch" autocomplete="off" placeholder="企業名で絞り込み" aria-label="マイページを企業名で絞り込み"></div>
@@ -1300,7 +1330,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
         <button type="button" data-sv="iv" aria-pressed="false">面接記録</button>
         <button type="button" data-sv="q" aria-pressed="false">面接の質問</button>
         <button type="button" data-sv="ph" aria-pressed="false">フレーズ</button>
-        <button type="button" data-sv="test" aria-pressed="false">適性検査</button>
+        <button type="button" data-sv="test" aria-pressed="false">検査・自己分析</button>
       </div>
     </div>
     <div id="sv-tpl">
@@ -1334,7 +1364,16 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       </div>
       <ul class="list" id="qList"></ul>
     </div>
+    <div class="seg ts-seg" id="tsSeg" hidden>
+      <button type="button" data-ts="test" aria-pressed="true">適性検査</button>
+      <button type="button" data-ts="self" aria-pressed="false">自己分析</button>
+    </div>
     <div id="sv-test" hidden></div>
+    <div id="sv-self" hidden>
+      <p class="hint">強み・軸・経験の素材を、1か所にまとめておくところです。書いた内容は、面接の質問の答えを書くときに「自己分析から引用」で入れられます。この端末の中だけに保存されます。</p>
+      <div class="mono self-count" id="self-count"></div>
+      <div id="self-body"></div>
+    </div>
     <div id="sv-ph" hidden>
       <p class="lede">ESテンプレと、企業ごとに入れた提出ESの本文から、2回以上くり返し出てくる言い回しを拾います。同じ文章は1件として数えます。</p>
       <div class="controls"><div class="chips" id="phChips"></div></div>
@@ -1429,6 +1468,13 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
         <div class="field">
           <span class="lab">逆質問のストック</span>
           <div id="f-rq" class="stack"></div>
+        </div>
+        <div class="field" id="f-mot-wrap">
+          <label for="f-mot">志望動機の下書き</label>
+          <p class="hint">この企業向けの志望動機を、自己分析を材料にして書けます。入力すると自動で保存されます(この端末のみ)。</p>
+          <div class="q-self" id="f-mot-q"></div>
+          <textarea id="f-mot" class="tall" maxlength="1500" placeholder="例: 貴社を志望する理由は…"></textarea>
+          <div class="self-r"><span class="mono" id="f-mot-n"></span><button type="button" class="mini" id="f-mot-copy">コピー</button></div>
         </div>
         <div class="field">
           <label for="f-note">その他メモ</label>
@@ -1562,6 +1608,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     </div>
     <div class="field">
       <label for="q-ans" id="q-ans-l">自分の答え・改善メモ</label>
+      <div class="q-self" id="q-self" hidden></div>
       <textarea id="q-ans" class="tall" maxlength="5000" placeholder="答えた内容、うまく言えなかった点、次はこう答えたい、など"></textarea>
     </div>
     <div class="actions">
@@ -1877,9 +1924,9 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
 
 <div class="overlay" id="kOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kTitle">
-    <h3 id="kTitle">表示の設定</h3>
+    <h3 id="kTitle">設定</h3>
     <p class="hint">この端末・このブラウザに記憶されます。</p>
-    <div class="seg kseg" id="kTabs" role="group" aria-label="設定の種類"><button type="button" data-kt="a" aria-pressed="true">見た目</button><button type="button" data-kt="b" aria-pressed="false">小鳥</button><button type="button" data-kt="c" aria-pressed="false">通知・同期</button></div>
+    <div class="seg kseg" id="kTabs" role="group" aria-label="設定の種類"><button type="button" data-kt="a" aria-pressed="true">見た目</button><button type="button" data-kt="b" aria-pressed="false">小鳥</button><button type="button" data-kt="c" aria-pressed="false">通知・同期</button><button type="button" data-kt="d" aria-pressed="false">データ</button></div>
     <div class="kpane" data-kp="a">
     <h4 class="kh">背景色</h4>
     <div class="skins" id="skinList"></div>
@@ -1924,6 +1971,14 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       </details>
       <p class="err" id="sy-err" hidden></p>
     </section>
+    </div>
+    <div class="kpane" data-kp="d" hidden>
+      <h4 class="kh">バックアップ</h4>
+      <p class="hint" id="kd-last"></p>
+      <div class="brow"><button type="button" class="opt" id="kd-bk">書き出し・読み込みを開く</button></div>
+      <p class="hint">企業・ES・質問に加えて、自己分析と志望動機の下書きも一緒に書き出されます。</p>
+      <h4 class="kh">この端末のデータ量</h4>
+      <p class="hint" id="kd-count"></p>
     </div>
     <div class="actions"><button type="button" class="btn primary" id="k-close">閉じる</button></div>
   </div>
@@ -3573,6 +3628,116 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     box.innerHTML = h;
     if (wasOpen && box.querySelector('.mp-rest')) box.querySelector('.mp-rest').open = true;
   }
+  /* ---------- 選考の進み具合の表 ---------- */
+  function renderFlow() {
+    var box = $('flowBody'); if (!box) return;
+    if (!loaded) { box.innerHTML = '<p class="empty"><b>読み込み中</b></p>'; return; }
+    if (!items.length) { box.innerHTML = '<p class="hint">まだ企業がありません。企業を入れると、ここに並びます。</p>'; return; }
+    function rank(c) { var st = stagesOf(c), r = 0; st.forEach(function (x, i) { if (x.on || x.cls === 'cur') r = i + 1; }); return c.status === 'out' ? -1 : r; }
+    var act = items.filter(function (c) { return c.status !== 'out'; }).sort(function (a, b) { return rank(b) - rank(a) || String(a.name).localeCompare(String(b.name), 'ja'); });
+    var out = items.filter(function (c) { return c.status === 'out'; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ja'); });
+    var heads = ['ES', '検査', '面接前', '面接', '内定'];
+    function mark(x) { return x.cls === 'on' ? '<span class="fl-m on" title="完了">✓</span>' : x.cls === 'cur' ? '<span class="fl-m cur" title="進行中">●</span>' : x.cls === 'ng' ? '<span class="fl-m ng" title="見送り">×</span>' : x.cls === 'skip' ? '<span class="fl-m skip" title="なし">–</span>' : '<span class="fl-m" title="未">·</span>'; }
+    function row(c) {
+      var st = stagesOf(c), ne = nextEvent(c);
+      var nx = ne ? '<span class="fl-n">' + esc(fmtMD(ne.date) + (ne.time ? ' ' + ne.time : '') + ' ' + (ne.title && ne.title.length <= 14 ? ne.title : typeLabel(ne.type))) + '</span>' : '';
+      return '<tr><th scope="row"><button type="button" class="fl-name" data-flowedit="' + esc(c.id) + '">' + esc(c.name) + '</button>' + nx + '</th>' + st.map(function (x) { return '<td>' + mark(x) + '</td>'; }).join('') + '</tr>';
+    }
+    function table(list) { return '<div class="fl-wrap"><table class="fl-t"><thead><tr><th scope="col">企業</th>' + heads.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + list.map(row).join('') + '</tbody></table></div>'; }
+    box.innerHTML = (act.length ? table(act) : '<p class="hint">選考中の企業はありません。</p>') +
+      '<p class="fl-key"><span class="fl-m on">✓</span>完了 <span class="fl-m cur">●</span>進行中 <span class="fl-m ng">×</span>見送り <span class="fl-m skip">–</span>なし <span class="fl-m">·</span>未</p>' +
+      (out.length ? '<details class="fl-out"><summary>見送り・辞退 ' + out.length + '社</summary>' + table(out) + '</details>' : '');
+  }
+  $('flowBody').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-flowedit]'); if (b) openSheet(b.getAttribute('data-flowedit'), b);
+  });
+  /* ---------- 自己分析(強み・軸・経験の素材を1か所に) ---------- */
+  var SELF_KEY = 'shukatsu-self-v1';
+  var SELF_F = [
+    ['axis', '就活の軸', '会社を選ぶとき、これだけは譲れない、という基準は?'],
+    ['strength', '強み', '強みと、それが出た具体的な場面(数字があれば入れる)'],
+    ['weak', '弱み・改善していること', '弱みと、どう付き合っているか'],
+    ['gaku', 'ガクチカの素材', '何を・なぜ・どう工夫した・結果(数字)'],
+    ['why', 'この業界・仕事を選ぶ理由', 'きっかけになった経験や、気持ちの動いた出来事'],
+    ['future', '将来像', '5年後・10年後に、どうなっていたいか']
+  ];
+  function selfLoad() { try { return JSON.parse(localStorage.getItem(SELF_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function selfSave(o) { try { localStorage.setItem(SELF_KEY, JSON.stringify(o)); } catch (e) {} }
+  function selfCountText() { var o = selfLoad(), n = SELF_F.filter(function (f) { return String(o[f[0]] || '').trim(); }).length; return SELF_F.length + '項目中 ' + n + '項目 入力ずみ'; }
+  function renderSelf() {
+    var o = selfLoad(), box = $('self-body');
+    if (box.getAttribute('data-ready') !== '1') {
+      box.innerHTML = SELF_F.map(function (f) {
+        return '<div class="field self-f"><label for="self-' + f[0] + '">' + esc(f[1]) + '</label><p class="hint">' + esc(f[2]) + '</p><textarea id="self-' + f[0] + '" class="short" maxlength="1500" data-selfk="' + f[0] + '"></textarea><div class="self-r"><span class="mono" id="self-n-' + f[0] + '"></span><button type="button" class="mini" data-selfcopy="' + f[0] + '">コピー</button></div></div>';
+      }).join('');
+      box.setAttribute('data-ready', '1');
+    }
+    SELF_F.forEach(function (f) { var t = $('self-' + f[0]); if (t && document.activeElement !== t) t.value = o[f[0]] || ''; $('self-n-' + f[0]).textContent = String((o[f[0]] || '').length) + '字'; });
+    $('self-count').textContent = selfCountText();
+  }
+  var selfTimer = 0;
+  $('self-body').addEventListener('input', function (e) {
+    var t = e.target.closest('[data-selfk]'); if (!t) return;
+    var k = t.getAttribute('data-selfk'), o = selfLoad(); o[k] = t.value; selfSave(o);
+    $('self-n-' + k).textContent = t.value.length + '字'; $('self-count').textContent = selfCountText();
+  });
+  $('self-body').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-selfcopy]'); if (!b) return;
+    var o = selfLoad(), v = o[b.getAttribute('data-selfcopy')] || '';
+    if (!v.trim()) { toast('まだ何も書かれていません'); return; }
+    copyText(v, 'コピーしました', function () { toast('コピーできませんでした。長押しで選んでコピーしてください'); });
+  });
+  /* 質問の答えを書くとき、自己分析から引用できる */
+  function qSelfSync() {
+    var o = selfLoad(), box = $('q-self'), have = SELF_F.filter(function (f) { return String(o[f[0]] || '').trim(); });
+    box.hidden = !have.length;
+    box.innerHTML = have.length ? '<span class="hint">自己分析から引用:</span> ' + have.map(function (f) { return '<button type="button" class="mini" data-qself="' + f[0] + '">' + esc(f[1]) + '</button>'; }).join('') : '';
+  }
+  $('q-self').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-qself]'); if (!b) return;
+    var k = b.getAttribute('data-qself'), f = SELF_F.filter(function (x) { return x[0] === k; })[0], o = selfLoad(), a = $('q-ans');
+    var add = String(o[k] || '').trim(); if (!add) return;
+    a.value = (a.value.trim() ? a.value.replace(/\s+$/, '') + '\n' : '') + add;
+    if (a.value.length > 5000) a.value = a.value.slice(0, 5000);
+    a.dispatchEvent(new Event('input', { bubbles: true })); toast('「' + f[1] + '」を入れました'); try { a.focus(); } catch (er) {}
+  });
+  /* ---------- 企業ごとの志望動機の下書き(この端末のみ) ---------- */
+  var MOT_KEY = 'shukatsu-motive-v1';
+  function motiveLoad() { try { return JSON.parse(localStorage.getItem(MOT_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function motiveSave(o) { try { localStorage.setItem(MOT_KEY, JSON.stringify(o)); } catch (e) {} }
+  function motFill(cid) {
+    var wrap = $('f-mot-wrap'); if (!wrap) return;
+    wrap.hidden = !cid; if (!cid) return;
+    var o = selfLoad(), have = SELF_F.filter(function (f) { return String(o[f[0]] || '').trim(); });
+    $('f-mot-q').innerHTML = have.length ? '<span class="hint">自己分析から引用:</span> ' + have.map(function (f) { return '<button type="button" class="mini" data-motq="' + f[0] + '">' + esc(f[1]) + '</button>'; }).join('') : '<span class="hint">ストックの「検査・自己分析」に書くと、ここから引用できます。</span>';
+    var v = String(motiveLoad()[cid] || ''); $('f-mot').value = v; $('f-mot-n').textContent = v.length + '/1500字';
+  }
+  $('f-mot').addEventListener('input', function () {
+    if (!editingId) return;
+    var o = motiveLoad(), v = this.value; if (v.trim()) o[editingId] = v; else delete o[editingId];
+    motiveSave(o); $('f-mot-n').textContent = v.length + '/1500字';
+  });
+  $('f-mot-q').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-motq]'); if (!b) return;
+    var k = b.getAttribute('data-motq'), add = String(selfLoad()[k] || '').trim(), a = $('f-mot'); if (!add) return;
+    a.value = (a.value.trim() ? a.value.replace(/\s+$/, '') + '\n' : '') + add;
+    if (a.value.length > 1500) a.value = a.value.slice(0, 1500);
+    a.dispatchEvent(new Event('input', { bubbles: true })); toast('引用しました'); try { a.focus(); } catch (er) {}
+  });
+  $('f-mot-copy').addEventListener('click', function () {
+    var v = $('f-mot').value; if (!v.trim()) { toast('まだ何も書かれていません'); return; }
+    copyText(v, 'コピーしました', function () { toast('コピーできませんでした。長押しで選んでコピーしてください'); });
+  });
+  /* バックアップに入れる端末内データ(自己分析・志望動機)。取り込みは「空のところだけ」埋める */
+  function localPack() { return { self: selfLoad(), motive: motiveLoad() }; }
+  function localMerge(l) {
+    if (!l || typeof l !== 'object') return 0;
+    var n = 0, so = selfLoad(), mo = motiveLoad();
+    if (l.self && typeof l.self === 'object') SELF_F.forEach(function (f) { var v = l.self[f[0]]; if (typeof v === 'string' && v.trim() && !String(so[f[0]] || '').trim()) { so[f[0]] = v.slice(0, 1500); n++; } });
+    if (l.motive && typeof l.motive === 'object') Object.keys(l.motive).slice(0, 500).forEach(function (id) { var v = l.motive[id]; if (/^[A-Za-z0-9_-]{1,40}$/.test(id) && typeof v === 'string' && v.trim() && !String(mo[id] || '').trim()) { mo[id] = v.slice(0, 1500); n++; } });
+    if (n) { selfSave(so); motiveSave(mo); if ($('self-body').getAttribute('data-ready') === '1') renderSelf(); }
+    return n;
+  }
   $('mpSearch').addEventListener('input', renderMp);
   $('mpBody').addEventListener('click', function (e) {
     var cp = e.target.closest('[data-mpcopy]');
@@ -3856,6 +4021,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     renderFunnel();
     renderStats();
     renderMp();
+    renderFlow();
     renderTpl();
     renderQ();
     renderEs();
@@ -3872,8 +4038,8 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     try {
       var u = JSON.parse(localStorage.getItem(UI_KEY) || '{}');
       /* 開くときは、いつも「今週」から始める */
-      if (u.av === 'compare' || u.av === 'funnel' || u.av === 'stats' || u.av === 'mp') av = u.av;
-      if (u.sv === 'q' || u.sv === 'ph' || u.sv === 'test' || u.sv === 'es' || u.sv === 'iv') sv = u.sv;
+      if (u.av === 'compare' || u.av === 'funnel' || u.av === 'stats' || u.av === 'mp' || u.av === 'flow') av = u.av;
+      if (u.sv === 'q' || u.sv === 'ph' || u.sv === 'test' || u.sv === 'es' || u.sv === 'iv' || u.sv === 'self') sv = u.sv;
     } catch (e) {}
   }
   /* ---------- ストック全体の横断検索 ---------- */
@@ -3929,17 +4095,23 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     $('av-funnel').hidden = av !== 'funnel';
     $('av-stats').hidden = av !== 'stats';
     $('av-mp').hidden = av !== 'mp';
+    $('av-flow').hidden = av !== 'flow';
     $('sv-tpl').hidden = sv !== 'tpl';
     $('sv-q').hidden = sv !== 'q';
     $('sv-es').hidden = sv !== 'es';
     $('sv-iv').hidden = sv !== 'iv';
     $('sv-ph').hidden = sv !== 'ph';
     $('sv-test').hidden = sv !== 'test';
+    $('sv-self').hidden = sv !== 'self';
+    if (sv === 'self') renderSelf();
     if (sv === 'test') fillTestCos();
     var a = $('avSeg').querySelectorAll('button');
     for (var i = 0; i < a.length; i++) a[i].setAttribute('aria-pressed', String(a[i].getAttribute('data-av') === av));
     var s = $('svSeg').querySelectorAll('button');
-    for (var j = 0; j < s.length; j++) s[j].setAttribute('aria-pressed', String(s[j].getAttribute('data-sv') === sv));
+    for (var j = 0; j < s.length; j++) { var sk = s[j].getAttribute('data-sv'); s[j].setAttribute('aria-pressed', String(sk === sv || (sk === 'test' && sv === 'self'))); }
+    $('tsSeg').hidden = !(sv === 'test' || sv === 'self');
+    var tb = $('tsSeg').querySelectorAll('button');
+    for (var t = 0; t < tb.length; t++) tb[t].setAttribute('aria-pressed', String(tb[t].getAttribute('data-ts') === sv));
     $('add').hidden = tab === 'stock' && (sv === 'ph' || sv === 'test' || sv === 'es' || sv === 'iv');
     var addT = tab === 'stock' ? (sv === 'tpl' ? 'テンプレを追加' : '質問を追加') : '企業を追加';
     $('add').innerHTML = '＋<span class="fab-t"> ' + addT + '</span>'; $('add').setAttribute('aria-label', addT);
@@ -4265,6 +4437,14 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     Array.prototype.forEach.call($('kTabs').querySelectorAll('[data-kt]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
     Array.prototype.forEach.call(document.querySelectorAll('#kOverlay .kpane'), function (x) { x.hidden = x.getAttribute('data-kp') !== k; });
   });
+  function renderKd() {
+    var v = null; try { v = localStorage.getItem('shukatsu-board-lastbackup'); } catch (e) {}
+    var d = v ? new Date(Number(v)) : null;
+    $('kd-last').textContent = d ? '最後の書き出し: ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : 'まだ書き出していません。';
+    var so = selfLoad(), ns = SELF_F.filter(function (f) { return String(so[f[0]] || '').trim(); }).length, nm = Object.keys(motiveLoad()).length;
+    $('kd-count').textContent = '企業' + items.length + '社 / 質問' + questions.length + '件 / 自己分析' + ns + '項目 / 志望動機の下書き' + nm + '社';
+  }
+  $('kd-bk').addEventListener('click', function (e) { var t = $('skinBtn'); closeOv('kOverlay'); openBackup(t); });
   $('nickIn').addEventListener('input', function () {
     var v = this.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 10);
     try { if (v) localStorage.setItem(NICK_KEY, v); else localStorage.removeItem(NICK_KEY); } catch (e) {}
@@ -4755,6 +4935,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     $('f-mpurl').value = it ? (it.mypageUrl || '') : '';
     $('f-mpid').value = it ? (it.mypageId || '') : '';
     $('f-note').value = it ? (it.note || '') : '';
+    motFill(it ? it.id : '');
     $('f-review').value = it ? (it.review || '') : '';
     $('f-impr').value = it ? (it.impression || '') : '';
     $('f-pros').value = it ? (it.pros || '') : '';
@@ -4997,7 +5178,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     sel.value = q && companyName(q.cid) ? q.cid : (!q && preset && companyName(preset.cid) ? preset.cid : '');
     $('q-err').hidden = true;
     $('q-del').hidden = !q;
-    resetQDel(); optsPress($('q-cat'), 'data-cat', qform.cat); qLabels();
+    resetQDel(); optsPress($('q-cat'), 'data-cat', qform.cat); qLabels(); qSelfSync();
     openOv('qOverlay');
     $('q-text').focus();
     QD.arm(q ? q.updatedAt || 0 : 0);
@@ -5075,7 +5256,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   function buildJson() {
     var d = store.exportAll();
     return JSON.stringify({ app: 'shukatsu-board', version: 2, exportedAt: new Date().toISOString(),
-      companies: d.companies, templates: d.templates, questions: d.questions, settings: d.settings }, null, 2);
+      companies: d.companies, templates: d.templates, questions: d.questions, settings: d.settings, local: localPack() }, null, 2);
   }
   function showLast() {
     var v = null;
@@ -5206,11 +5387,11 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (!p || typeof p !== 'object' || p.app !== 'shukatsu-board' || typeof p.companies !== 'object' || typeof p.templates !== 'object') {
       bmsg('就活ボードのデータではありません。', true); return;
     }
-    var c = cleanPayload(p);
-    if (!c.nc && !c.nt && !c.nq) { bmsg('取り込める企業・テンプレ・質問がありませんでした。', true); return; }
+    var c = cleanPayload(p), nl = localMerge(p.local);
+    if (!c.nc && !c.nt && !c.nq) { if (nl) { $('b-paste').value = ''; bmsg('自己分析・志望動機を' + nl + '件、読み込みました。'); } else bmsg('取り込める企業・テンプレ・質問がありませんでした。', true); return; }
     store.merge(c);
     $('b-paste').value = ''; $('b-peek').textContent = '';
-    bmsg('企業' + c.nc + '件、テンプレ' + c.nt + '件、質問' + c.nq + '件を読み込みました。');
+    bmsg('企業' + c.nc + '件、テンプレ' + c.nt + '件、質問' + c.nq + '件' + (nl ? '、自己分析・志望動機' + nl + '件' : '') + 'を読み込みました。');
   }
   function openBackup(trigger) {
     opener = trigger || null;
@@ -6398,7 +6579,13 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   });
   $('svSeg').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    sv = b.getAttribute('data-sv'); applyView(); saveUi();
+    var k = b.getAttribute('data-sv');
+    if (!(k === 'test' && sv === 'self')) sv = k;
+    applyView(); saveUi();
+  });
+  $('tsSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    sv = b.getAttribute('data-ts'); applyView(); saveUi();
   });
   $('kindSeg').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -9241,7 +9428,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   });
 
   /* 背景クリックと Esc で閉じる */
-  $('skinBtn').addEventListener('click', function (e) { opener = e.currentTarget; renderSkins(); renderFs(); renderSeason(); renderNf(); syRender(); openOv('kOverlay'); $('k-close').focus(); });
+  $('skinBtn').addEventListener('click', function (e) { opener = e.currentTarget; renderSkins(); renderFs(); renderSeason(); renderNf(); syRender(); renderKd(); openOv('kOverlay'); $('k-close').focus(); });
   $('fsList').addEventListener('click', function (e) {
     var b = e.target.closest('[data-fs]'); if (!b) return;
     applyFs(b.getAttribute('data-fs')); renderFs();
