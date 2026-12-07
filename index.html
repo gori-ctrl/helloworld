@@ -1006,7 +1006,9 @@ html[data-fs="2"] { --fs: 1.28; }
 .stepc.rest { background: #EEF4EC; border-color: #CFE0CB; }
 .stepc-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .stepc-h .mini { margin: 0; min-height: 32px; }
-.stepc-s { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; } .stepc-s span { color: var(--muted); font-size: calc(12.5px * var(--fs)); overflow-wrap: anywhere; }
+.tb-more { margin: 10px 0 0; text-align: center; } .tb-more .mini { margin: 0; min-height: 40px; }
+.stepc { padding: 10px 12px; }
+.stepc-s { display: flex; flex-direction: column; gap: 0; margin: 4px 0 8px; } .stepc-s span { color: var(--muted); font-size: calc(12.5px * var(--fs)); overflow-wrap: anywhere; }
 .stepc-t { margin: 6px 0; color: var(--muted); font-size: calc(12.5px * var(--fs)); }
 .stepc-d { margin: 8px 0; font-weight: 700; color: #2E6B2A; }
 .stepc-a { display: flex; flex-wrap: wrap; gap: 6px; } .stepc-a .mini { margin: 0; min-height: 36px; }
@@ -2844,7 +2846,17 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       }).join('') + '</ul></section>';
     }
     if (items.some(isSample)) html = '<p class="hint onb-s">サンプルが入っています。 <button type="button" class="mini" data-onb="rmsample">サンプルを消す</button></p>' + html;
-    box.innerHTML = heroHtml(ups) + weeklySumHtml() + fitReviewHtml() + offerViewHtml() + thanksHtml() + surveyHtml() + remindHtml() + html;
+    var wsH = weeklySumHtml(), wsTop = /^<details class="wsum" open/.test(wsH);
+    box.innerHTML = heroHtml(ups) + (wsTop ? wsH : '') + thanksHtml() + surveyHtml() + remindHtml() + html + (wsTop ? '' : wsH) + fitReviewHtml() + offerViewHtml();
+    (function () {
+      var tb = box.querySelector('.todaybox'); if (!tb || wkAll) return;
+      var lis = tb.querySelectorAll('li'), LIM = 4; if (lis.length <= LIM) return;
+      for (var i = LIM; i < lis.length; i++) lis[i].hidden = true;
+      Array.prototype.forEach.call(tb.querySelectorAll('.day'), function (d) { var l = d.querySelectorAll('li'); if (l.length && Array.prototype.every.call(l, function (x) { return x.hidden; })) d.hidden = true; });
+      var m = document.createElement('p'); m.className = 'tb-more';
+      m.innerHTML = '<button type="button" class="mini" data-tbmore="1">ほか' + (lis.length - LIM) + '件も見る</button>';
+      tb.appendChild(m);
+    })();
   }
 
   /* ---------- 画面: 企業(一覧) ---------- */
@@ -3645,6 +3657,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (wasOpen && box.querySelector('.mp-rest')) box.querySelector('.mp-rest').open = true;
   }
   /* ---------- 今日の1歩 / しんどい日モード / 節目 ---------- */
+  var wkAll = false;
   var STEP_KEY = 'shukatsu-step-v1', REST_KEY = 'shukatsu-rest-v1', MS_KEY = 'shukatsu-ms-v1', pendingCheer = [], pendingOnly = false;
   function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -3683,6 +3696,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       '<p class="stepc-s"><b>' + esc(cur.t) + '</b><span>' + esc(cur.s) + '</span></p><div class="stepc-a"><button type="button" class="mini" data-stgo="1">やってみる</button><button type="button" class="mini primary" data-stdone="1">やった</button>' + (cs.length > 1 ? '<button type="button" class="mini" data-stnext="1">ほかの1歩</button>' : '') + '</div>') + '</section>';
   }
   $('weekBody').addEventListener('click', function (e) {
+    if (e.target.closest('[data-tbmore]')) { wkAll = true; renderWeek(); return; }
     var b = e.target.closest('[data-stgo],[data-stdone],[data-stnext],[data-reston],[data-restoff]'); if (!b) return;
     var st = stepState();
     if (b.hasAttribute('data-reston')) { setRest(true); st.skip = 0; st.done = false; lsSet(STEP_KEY, st); renderWeek(); renderStats(); toast('今日はお休みで大丈夫です'); try { startCheer(true); } catch (er) {} return; }
