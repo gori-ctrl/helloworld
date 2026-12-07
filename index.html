@@ -1006,6 +1006,7 @@ html[data-fs="2"] { --fs: 1.28; }
 .stepc.rest { background: #EEF4EC; border-color: #CFE0CB; }
 .stepc-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .stepc-h .mini { margin: 0; min-height: 32px; }
+.r-stock { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: calc(12.5px * var(--fs)); color: var(--muted); font-weight: 400; } .r-stock input { width: 20px; height: 20px; flex: none; }
 .tb-more { margin: 10px 0 0; text-align: center; } .tb-more .mini { margin: 0; min-height: 40px; }
 .stepc { padding: 10px 12px; }
 .stepc-s { display: flex; flex-direction: column; gap: 0; margin: 4px 0 8px; } .stepc-s span { color: var(--muted); font-size: calc(12.5px * var(--fs)); overflow-wrap: anywhere; }
@@ -1696,8 +1697,8 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   <form class="sheet" id="rForm" role="dialog" aria-modal="true" aria-labelledby="rTitle" novalidate>
     <h3 id="rTitle">面接の振り返り</h3>
     <p class="hint" id="r-sub"></p>
-    <div class="field"><label for="r-q">聞かれたこと(1行に1つ)</label><textarea id="r-q" rows="4" maxlength="1500"></textarea></div>
-    <div class="field"><label for="r-bad">うまく答えられなかった点</label><textarea id="r-bad" rows="3" maxlength="1500"></textarea></div>
+    <div class="field"><label for="r-q" id="r-ql">聞かれたこと(1行に1つ)</label><textarea id="r-q" rows="4" maxlength="1500"></textarea><label class="r-stock" id="r-stockw"><input type="checkbox" id="r-stock" checked> 質問ストックにも入れる(要練習にする)</label></div>
+    <div class="field"><label for="r-bad" id="r-badl">うまく答えられなかった点</label><textarea id="r-bad" rows="3" maxlength="1500"></textarea></div>
     <div class="field"><label for="r-next">次までにやること</label><textarea id="r-next" rows="2" maxlength="500"></textarea></div>
     <div class="actions">
       <button type="submit" class="btn primary">保存</button>
@@ -2758,7 +2759,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     var todayEv = soon.filter(function (x) { return daysUntil(evDay(x.e)) === 0; });
     var restEv = soon.filter(function (x) { return todayEv.indexOf(x) < 0 && near.indexOf(x) < 0; });
     var refl = [];
-    items.forEach(function (c) { if (c.status === 'out') return; c.events.forEach(function (e) { if (e.done && e.type === 'interview' && e.date && !String(e.log || '').trim()) { var n = daysUntil(evDay(e)); if (n <= 0 && n >= -3) refl.push({ c: c, e: e }); } }); });
+    items.forEach(function (c) { if (c.status === 'out') return; c.events.forEach(function (e) { if (e.done && (e.type === 'interview' || e.type === 'ob') && e.date && !String(e.log || '').trim()) { var n = daysUntil(evDay(e)); if (n <= 0 && n >= -3) refl.push({ c: c, e: e }); } }); });
     var prepL = [], prepSeen = {};
     ups.forEach(function (x) {
       var n = daysUntil(evDay(x.e));
@@ -2793,7 +2794,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       if (ve.length) html += dayGroup('時間が過ぎました', '終わっていたら、1タップで完了にできます', ve, '', timeLead);
       if (vt.length) html += dayGroup('今日', '', vt, '', timeLead);
       if (vn.length) html += dayGroup('締切が近い', '', vn, '', function (x) { return fmtMD(x.e.date); });
-      if (vr.length) html += '<section class="day"><h3 class="day-h">面接の振り返り <span class="mono">忘れないうちに</span></h3><ul class="list">' + vr.map(function (x) {
+      if (vr.length) html += '<section class="day"><h3 class="day-h">' + (vr.some(function (x) { return x.e.type === 'ob'; }) ? '面接・訪問の振り返り' : '面接の振り返り') + ' <span class="mono">忘れないうちに</span></h3><ul class="list">' + vr.map(function (x) {
         var k = esc(x.c.id) + '|' + esc(x.e.id);
         return '<li class="wk"><button type="button" class="wk-main" data-refl="' + k + '"><span class="wk-t mono">' + esc(fmtMD(x.e.date)) + '</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>' + esc(evTitle(x.e)) + '</span></span></button>' +
           '<span class="wk-act"><button type="button" class="mini" data-refl="' + k + '">書く</button></span></li>';
@@ -5637,6 +5638,12 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (ck.length) h.push(sec('準備チェック(残り' + left + '件)', '<ul>' + ck.map(function (k) { return '<li class="' + (k.done ? 'ok' : '') + '">' + (k.done ? '✓ ' : '□ ') + esc(k.label) + '</li>'; }).join('') + '</ul>'));
     var subs = (c.subs || []).slice().sort(function (a, b) { return (/志望/.test(b.label) ? 1 : 0) - (/志望/.test(a.label) ? 1 : 0); });
     if (subs.length) h.push(sec('提出したES・書類', subs.map(function (x) { return det(x.label + (x.limit ? '(' + x.limit + '字)' : ''), x.body); }).join('')));
+    var motT = String(motiveLoad()[c.id] || '').trim();
+    if (motT) h.push('<section class="pp">' + det('志望動機の下書き(' + motT.length + '字)', motT) + '</section>');
+    if (ev.type === 'interview') {
+      var so2 = selfLoad(), sl = SELF_F.filter(function (f) { return String(so2[f[0]] || '').trim(); });
+      if (sl.length) h.push(sec('自己分析から', sl.map(function (f) { return det(f[1], so2[f[0]]); }).join('')));
+    }
     var memo = row('メモ', c.note) + row('良い点', c.pros) + row('気になる点', c.cons);
     if (memo) h.push(sec('企業メモ', '<dl>' + memo + '</dl>'));
     var past = c.events.filter(function (e) { return e.id !== ev.id && e.log && e.log.trim() && e.date <= (ev.date || '9999'); }).sort(function (a, b) { return evKey(b).localeCompare(evKey(a)); });
@@ -5657,7 +5664,12 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   function openRefl(cid, eid, trigger) {
     var c = items.filter(function (x) { return x.id === cid; })[0], ev = c && c.events.filter(function (e) { return e.id === eid; })[0];
     if (!c || !ev) return;
-    opener = trigger || null; reflRef = { cid: cid, eid: eid };
+    opener = trigger || null; var ob = ev.type === 'ob';
+    reflRef = { cid: cid, eid: eid, ob: ob };
+    $('rTitle').textContent = ob ? 'OB・OG訪問のメモ' : '面接の振り返り';
+    $('r-ql').textContent = ob ? 'お聞きした話(1行に1つ)' : '聞かれたこと(1行に1つ)';
+    $('r-badl').textContent = ob ? '気になったこと・聞きそびれたこと' : 'うまく答えられなかった点';
+    $('r-stockw').hidden = ob; $('r-stock').checked = true;
     $('r-sub').textContent = c.name + ' ' + evTitle(ev) + '(' + fmtMD(ev.date) + ')';
     $('r-q').value = ''; $('r-bad').value = ''; $('r-next').value = '';
     openOv('rOverlay'); $('r-q').focus();
@@ -5670,13 +5682,25 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     function bl(t) { return String(t || '').split(/\r?\n/).map(function (l) { return l.replace(/^[\s　]*([・\-•*＊●○]|\d+[.．)）])\s*/, '').trim(); }).filter(Boolean).map(function (l) { return '・' + l; }).join('\n'); }
     var q = bl($('r-q').value), bad = bl($('r-bad').value), nx = $('r-next').value.trim();
     if (!q && !bad && !nx) { closeOv('rOverlay'); return; }
-    var add = (q ? '【聞かれたこと】\n' + q + '\n\n' : '') + (bad ? '【うまく答えられなかった点】\n' + bad + '\n\n' : '') + (nx ? '【次までにやること】\n' + nx + '\n' : '');
+    var ob = reflRef.ob, add = (q ? (ob ? '【お聞きした話】\n' : '【聞かれたこと】\n') + q + '\n\n' : '') + (bad ? (ob ? '【気になったこと・聞きそびれたこと】\n' : '【うまく答えられなかった点】\n') + bad + '\n\n' : '') + (nx ? '【次までにやること】\n' + nx + '\n' : '');
     var obj = toDoc(c);
     obj.events = c.events.map(function (ev) { return ev.id !== reflRef.eid ? ev : Object.assign({}, ev, { log: (String(ev.log || '').trim() ? String(ev.log).trim() + '\n\n' : '') + add.trim() }); });
     if (nx && !obj.next) obj.next = nx.split(/\r?\n/)[0].slice(0, 100);
     obj.updatedAt = Date.now();
     busy = true;
-    persist('companies', reflRef.cid, obj).then(function () { closeOv('rOverlay'); toast('振り返りを保存しました'); })
+    var stockN = 0, stockP = [];
+    if (!ob && q && $('r-stock').checked) {
+      var norm = function (t) { return String(t || '').replace(/[\s　。、．，.,!！?？「」『』・]/g, ''); }, wk = mkLoad(), nowT = Date.now(), seen = {};
+      q.split('\n').map(function (l) { return l.replace(/^・/, '').trim(); }).filter(Boolean).slice(0, 15).forEach(function (line, i) {
+        var key = norm(line); if (!key || seen[key]) return; seen[key] = 1;
+        var ex = questions.filter(function (z) { return norm(z.q) === key; })[0], qid = ex ? ex.id : newId('q') + i.toString(36);
+        if (!ex) stockP.push(persist('questions', qid, { q: line.slice(0, 500), cat: guessQCat(line), a: '', cid: reflRef.cid, createdAt: nowT, updatedAt: nowT + i }));
+        var o = wk[qid] || { n: 0 }; if (o.r !== 'ng') { o.r = 'ng'; o.t = nowT; wk[qid] = o; }
+        stockN++;
+      });
+      try { localStorage.setItem(MK_KEY, JSON.stringify(wk)); } catch (e) {}
+    }
+    Promise.all([persist('companies', reflRef.cid, obj)].concat(stockP)).then(function () { closeOv('rOverlay'); toast(ob ? 'メモを保存しました' : '振り返りを保存しました' + (stockN ? '。質問ストックに' + stockN + '件(要練習)' : '')); })
       .catch(function (err) { fail(err, '保存'); }).then(function () { busy = false; });
   });
 
