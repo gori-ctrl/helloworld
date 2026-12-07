@@ -608,6 +608,8 @@ body .bird-btn .mascot.rx-wiggle { animation: rx-wiggle 0.6s ease-in-out; }
 body .bird-btn .mascot.rx-squish { animation: rx-squish 0.5s ease-out; }
 body .bird-btn .mascot.rx-wink { animation: rx-hop 0.6s ease-out; }
 .mascot.rx-wink .wink { display: inline; }
+body .bird-btn .mascot.rx-big { animation: rx-big 0.55s ease-out 3; }
+@keyframes rx-big { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-26px) scale(0.95, 1.08) rotate(-6deg); } 55% { transform: translateY(0) scale(1.08, 0.9); } 75% { transform: translateY(-8px) rotate(5deg); } }
 @keyframes rx-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-14px) scale(0.97, 1.05); } 65% { transform: translateY(0) scale(1.05, 0.94); } 82% { transform: translateY(-4px); } }
 @keyframes rx-spin { 0% { transform: translateY(0) rotate(0deg); } 40% { transform: translateY(-10px) rotate(200deg); } 100% { transform: translateY(0) rotate(360deg); } }
 @keyframes rx-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-13deg); } 45% { transform: rotate(11deg); } 70% { transform: rotate(-7deg); } }
@@ -1000,6 +1002,18 @@ html[data-fs="2"] { --fs: 1.28; }
 .topone { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--a-bg); color: var(--a-fg); font-size: calc(14px * var(--fs)); }
 .ev-done-box { margin-top: 10px; border: 1px dashed var(--line, #ccc); border-radius: 12px; padding: 4px 10px 10px; }
 .ev-done-box > summary { cursor: pointer; padding: 8px 0; color: var(--muted); font-weight: 700; }
+.stepc { margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.stepc.rest { background: #EEF4EC; border-color: #CFE0CB; }
+.stepc-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.stepc-h .mini { margin: 0; min-height: 32px; }
+.stepc-s { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; } .stepc-s span { color: var(--muted); font-size: calc(12.5px * var(--fs)); overflow-wrap: anywhere; }
+.stepc-t { margin: 6px 0; color: var(--muted); font-size: calc(12.5px * var(--fs)); }
+.stepc-d { margin: 8px 0; font-weight: 700; color: #2E6B2A; }
+.stepc-a { display: flex; flex-wrap: wrap; gap: 6px; } .stepc-a .mini { margin: 0; min-height: 36px; }
+.ms { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ms li { display: flex; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; opacity: .6; min-width: 0; }
+.ms li.on { opacity: 1; background: #FFF6DC; border-color: #F0D98A; }
+.ms-i { font-size: 18px; color: #C99A1B; } .ms-t { display: flex; flex-direction: column; min-width: 0; } .ms-t b { font-size: calc(12.5px * var(--fs)); } .ms-t small { color: var(--muted); font-size: calc(11px * var(--fs)); overflow-wrap: anywhere; }
 .ts-seg { margin: 0 0 12px; }
 .kseg button { padding-left: 8px; padding-right: 8px; white-space: nowrap; flex: 1; }
 #kOverlay .kpane[data-kp="d"] .brow { margin: 8px 0; }
@@ -2736,7 +2750,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       box.innerHTML = onbHtml() + '<p class="empty" hidden><b>まだ企業がありません</b>企業を登録して、説明会や締切の日付を入れると、今週やることがここに並びます。<br><button type="button" class="btn primary" data-act="newapp">最初の1社を追加</button></p>';
       return;
     }
-    var html = '';
+    var html = stepHtml();
     var near = soon.filter(function (x) { var n = daysUntil(evDay(x.e)); return n >= 1 && (((x.e.type === 'fare' && n <= 5) || (x.e.type === 'reply' && n <= 2) || (x.e.type === 'deadline' && (n <= 3 || esGap(x.c) > 0 || esOver(x.c) > 0))) || (x.e.type === 'test' && !x.e.done && n <= 3) || (x.e.type === 'sched' && !x.e.done && n <= 3)); });
     near.sort(function (a, b) { var na = daysUntil(evDay(a.e)), nb = daysUntil(evDay(b.e)); return na !== nb ? na - nb : (fitScore(b.c) || 0) - (fitScore(a.c) || 0); });
     var todayEv = soon.filter(function (x) { return daysUntil(evDay(x.e)) === 0; });
@@ -3461,9 +3475,11 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       });
     });
     var esCo = items.filter(function (c) { return reachedOf(c).es; }).length;
-    var streak = 0, from = weeks[N - 1].n > 0 ? N - 1 : N - 2;
-    for (i = from; i >= 0 && weeks[i].n > 0; i--) streak++;
-    return { weeks: weeks, esCo: esCo, allDone: allDone, streak: streak, total: weeks.reduce(function (a, w) { return a + w.n; }, 0) };
+    var rd = restDates(), restUsed = false;
+    rd.forEach(function (ds) { var q = parseDate(ds); if (!q) return; var ix = Math.round((weekStart(q).getTime() - first) / 604800000); if (ix >= 0 && ix < N) weeks[ix].rest = true; });
+    var streak = 0, from = (weeks[N - 1].n > 0 || weeks[N - 1].rest) ? N - 1 : N - 2;
+    for (i = from; i >= 0 && (weeks[i].n > 0 || weeks[i].rest); i--) { streak++; if (weeks[i].n === 0) restUsed = true; }
+    return { restUsed: restUsed, weeks: weeks, esCo: esCo, allDone: allDone, streak: streak, total: weeks.reduce(function (a, w) { return a + w.n; }, 0) };
   }
   /* 自作のマスコット(丸い小鳥)。 */
   /* 季節の衣装。期間の中だけ、小鳥が着替えます(月日は 月*100+日 で比べる)。 */
@@ -3628,6 +3644,105 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     box.innerHTML = h;
     if (wasOpen && box.querySelector('.mp-rest')) box.querySelector('.mp-rest').open = true;
   }
+  /* ---------- 今日の1歩 / しんどい日モード / 節目 ---------- */
+  var STEP_KEY = 'shukatsu-step-v1', REST_KEY = 'shukatsu-rest-v1', MS_KEY = 'shukatsu-ms-v1', pendingCheer = [], pendingOnly = false;
+  function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function restDates() { var a = lsGet(REST_KEY, []); return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : []; }
+  function isRest() { return restDates().indexOf(todayIso()) >= 0; }
+  function setRest(on) { var a = restDates().filter(function (x) { return x !== todayIso(); }); if (on) a.push(todayIso()); lsSet(REST_KEY, a.slice(-90)); }
+  function dayNum() { var t = new Date(); return Math.floor(new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime() / 86400000); }
+  function stepState() { var o = lsGet(STEP_KEY, {}); if (!o || typeof o !== 'object' || Array.isArray(o)) o = {}; if (o.d !== todayIso()) { o = { d: todayIso(), skip: 0, done: false, log: Array.isArray(o.log) ? o.log : [] }; } if (!Array.isArray(o.log)) o.log = []; return o; }
+  function stepCands(rest) {
+    var n = dayNum(), c = [], act = items.filter(function (x) { return x.status !== 'out' && x.status !== 'offer'; });
+    var un = questions.filter(function (q) { return !String(q.a || '').trim(); });
+    var mot = motiveLoad(), noMot = act.filter(function (x) { return !String(mot[x.id] || '').trim(); });
+    var so = selfLoad(), emp = SELF_F.filter(function (f) { return !String(so[f[0]] || '').trim(); });
+    if (rest) {
+      if (un.length) c.push({ t: '質問を1つ、読むだけ', s: '「' + String(un[n % un.length].q).slice(0, 28) + '」答えなくて大丈夫', act: 'qv', id: un[n % un.length].id });
+      c.push({ t: '水を飲んで、深呼吸する', s: 'これだけで今日の1歩になります', act: 'none' });
+      c.push({ t: '明日の予定だけ、見ておく', s: '見るだけでOKです', act: 'week' });
+      return c;
+    }
+    if (un.length) c.push({ t: '質問に1つだけ答える', s: '「' + String(un[n % un.length].q).slice(0, 28) + '」', act: 'q', id: un[n % un.length].id });
+    if (emp.length) c.push({ t: '自己分析を1項目だけ書く', s: emp[n % emp.length][1], act: 'self' });
+    if (noMot.length) c.push({ t: '志望動機を3行だけ書く', s: noMot[n % noMot.length].name, act: 'mot', id: noMot[n % noMot.length].id });
+    if (!c.length) c.push({ t: '明日の予定を確認する', s: '見るだけでOKです', act: 'week' });
+    return c;
+  }
+  function stepHtml() {
+    if (!loaded || !items.length) return '';
+    var rest = isRest(), st = stepState(), cs = stepCands(rest), cur = cs[(dayNum() + st.skip) % cs.length];
+    if (rest) {
+      return '<section class="stepc rest" aria-label="お休みモード"><div class="stepc-h"><b>今日はお休みモード</b><button type="button" class="mini" data-restoff="1">ふつうに戻す</button></div>' +
+        '<p class="stepc-t">今日は休んで大丈夫。下の「今日やること」は、期限が近いものだけ見れば足ります。この日は連続記録を途切れさせません。</p>' +
+        (st.done ? '<p class="stepc-d">✓ 今日の1歩、できました。</p>' : '<p class="stepc-s"><b>' + esc(cur.t) + '</b><span>' + esc(cur.s) + '</span></p><div class="stepc-a">' + (cur.act !== 'none' ? '<button type="button" class="mini" data-stgo="1">やってみる</button>' : '') + '<button type="button" class="mini primary" data-stdone="1">やった</button>' + (cs.length > 1 ? '<button type="button" class="mini" data-stnext="1">ほかの1歩</button>' : '') + '</div>') + '</section>';
+    }
+    return '<section class="stepc" aria-label="今日の1歩"><div class="stepc-h"><b>今日の1歩</b><button type="button" class="mini" data-reston="1">今日はしんどい</button></div>' +
+      (st.done ? '<p class="stepc-d">✓ えらこじゃん!</p><div class="stepc-a"><button type="button" class="mini" data-stnext="1">もう1つやる</button></div>' :
+      '<p class="stepc-s"><b>' + esc(cur.t) + '</b><span>' + esc(cur.s) + '</span></p><div class="stepc-a"><button type="button" class="mini" data-stgo="1">やってみる</button><button type="button" class="mini primary" data-stdone="1">やった</button>' + (cs.length > 1 ? '<button type="button" class="mini" data-stnext="1">ほかの1歩</button>' : '') + '</div>') + '</section>';
+  }
+  $('weekBody').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-stgo],[data-stdone],[data-stnext],[data-reston],[data-restoff]'); if (!b) return;
+    var st = stepState();
+    if (b.hasAttribute('data-reston')) { setRest(true); st.skip = 0; st.done = false; lsSet(STEP_KEY, st); renderWeek(); renderStats(); toast('今日はお休みで大丈夫です'); try { startCheer(true); } catch (er) {} return; }
+    if (b.hasAttribute('data-restoff')) { setRest(false); st.skip = 0; lsSet(STEP_KEY, st); renderWeek(); renderStats(); return; }
+    if (b.hasAttribute('data-stnext')) { st.skip++; st.done = false; lsSet(STEP_KEY, st); renderWeek(); return; }
+    if (b.hasAttribute('data-stdone')) { st.done = true; if (st.log.indexOf(todayIso()) < 0) st.log.push(todayIso()); st.log = st.log.slice(-120); lsSet(STEP_KEY, st); renderWeek(); toast('今日の1歩、おつかれさま');
+      pendingCheer = ['えらこじゃん!'], pendingOnly = true;
+      if (cheering) stopCheer(true);
+      setTimeout(function () {
+        startCheer(true);
+        if (noMotion()) return;
+        [900, 2400].forEach(function (ms) { setTimeout(function () { var m = $('cheerBird') && $('cheerBird').querySelector('.mascot'); if (!m) return; m.classList.remove('rx-big'); void m.getBoundingClientRect(); m.classList.add('rx-big'); setTimeout(function () { m.classList.remove('rx-big'); }, 1800); }, ms); });
+      }, 250);
+      setTimeout(checkMilestones, 6000); return; }
+    var cs = stepCands(isRest()), cur = cs[(dayNum() + st.skip) % cs.length];
+    if (cur.act === 'q' || cur.act === 'qv') openQSheet(cur.id, b);
+    else if (cur.act === 'mot') { openSheet(cur.id, b); try { setSheetTab('memo'); } catch (er) {} }
+    else if (cur.act === 'self') { tab = 'stock'; sv = 'self'; applyView(); saveUi(); }
+  });
+  var MS = [
+    { k: 'es1', n: 'はじめてのES提出', c: 'ESを1社出す', l: 'はじめてのES提出、おめでとう!', f: function (x) { return x.d.esCo >= 1; } },
+    { k: 'es5', n: 'ES 5社', c: 'ESを5社に出す', l: 'ESがもう5社分!すごい!', f: function (x) { return x.d.esCo >= 5; } },
+    { k: 'iv1', n: 'はじめての面接', c: '面接を1回終える', l: 'はじめての面接、おつかれさま!', f: function (x) { return x.iv >= 1; } },
+    { k: 'co10', n: '10社を登録', c: '企業を10社入れる', l: '10社も見てるんだね、えらい!', f: function (x) { return items.length >= 10; } },
+    { k: 'q10', n: '質問10問に回答', c: '質問に10問答える', l: '質問に10問も答えたよ!', f: function (x) { return x.qa >= 10; } },
+    { k: 'q30', n: '質問30問に回答', c: '質問に30問答える', l: '30問回答!もう面接の達人だ!', f: function (x) { return x.qa >= 30; } },
+    { k: 'self6', n: '自己分析ぜんぶ', c: '自己分析の6項目を埋める', l: '自己分析、ぜんぶ埋まったよ!', f: function (x) { return x.sf >= SELF_F.length; } },
+    { k: 'mot3', n: '志望動機 3社', c: '志望動機の下書きを3社に書く', l: '志望動機が3社分そろったね!', f: function (x) { return x.mo >= 3; } },
+    { k: 'step7', n: '1歩を7日', c: '「今日の1歩」を7日分やる', l: '1歩を7日も重ねたよ!', f: function (x) { return x.st >= 7; } },
+    { k: 'streak4', n: '4週つづけた', c: '4週続けて活動する', l: '4週も続いてる!ほんとにえらい!', f: function (x) { return x.d.streak >= 4; } },
+    { k: 'offer', n: '内定', c: '内定をもらう', l: '内定おめでとう!!!', f: function (x) { return items.some(function (c) { return c.status === 'offer'; }); } }
+  ];
+  function msCtx() {
+    var iv = 0; items.forEach(function (c) { c.events.forEach(function (e) { if (e.type === 'interview' && (e.done || e.result)) iv++; }); });
+    var so = selfLoad(), mo = motiveLoad();
+    return { d: statsData(), iv: iv, qa: questions.filter(function (q) { return String(q.a || '').trim(); }).length,
+      sf: SELF_F.filter(function (f) { return String(so[f[0]] || '').trim(); }).length,
+      mo: Object.keys(mo).filter(function (id) { return String(mo[id] || '').trim() && items.some(function (c) { return c.id === id; }); }).length, st: stepState().log.length };
+  }
+  function checkMilestones() {
+    if (!loaded) return;
+    var raw = null; try { raw = localStorage.getItem(MS_KEY); } catch (e) {}
+    var rec = lsGet(MS_KEY, {}), x = msCtx(), fresh = [], first = raw === null, now = todayIso();
+    MS.forEach(function (m) { if (!rec[m.k] && m.f(x)) { rec[m.k] = now; if (!first) fresh.push(m); } });
+    if (first || fresh.length) lsSet(MS_KEY, rec);
+    if (fresh.length) {
+      pendingCheer = fresh.map(function (m) { return m.l; });
+      toast('節目: ' + fresh.map(function (m) { return m.n; }).join('・'));
+      try { renderStats(); } catch (e) {}
+      setTimeout(function () { if (!cheering) startCheer(true); }, 1200);
+    }
+  }
+  var msTimer = 0; function msLater() { clearTimeout(msTimer); msTimer = setTimeout(checkMilestones, 1500); }
+  function msHtml() {
+    var rec = lsGet(MS_KEY, {}), n = MS.filter(function (m) { return rec[m.k]; }).length;
+    return '<div class="st-card"><h3>節目 <span class="mono">' + n + '/' + MS.length + '</span></h3><ul class="ms">' + MS.map(function (m) {
+      var d = rec[m.k];
+      return '<li class="' + (d ? 'on' : '') + '"><span class="ms-i" aria-hidden="true">' + (d ? '★' : '☆') + '</span><span class="ms-t"><b>' + esc(m.n) + '</b><small>' + (d ? esc(d.slice(5).replace('-', '/')) + ' 達成' : esc(m.c)) + '</small></span></li>';
+    }).join('') + '</ul></div>';
+  }
   /* ---------- 選考の進み具合の表 ---------- */
   function renderFlow() {
     var box = $('flowBody'); if (!box) return;
@@ -3679,7 +3794,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   $('self-body').addEventListener('input', function (e) {
     var t = e.target.closest('[data-selfk]'); if (!t) return;
     var k = t.getAttribute('data-selfk'), o = selfLoad(); o[k] = t.value; selfSave(o);
-    $('self-n-' + k).textContent = t.value.length + '字'; $('self-count').textContent = selfCountText();
+    $('self-n-' + k).textContent = t.value.length + '字'; $('self-count').textContent = selfCountText(); msLater();
   });
   $('self-body').addEventListener('click', function (e) {
     var b = e.target.closest('[data-selfcopy]'); if (!b) return;
@@ -3715,7 +3830,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   $('f-mot').addEventListener('input', function () {
     if (!editingId) return;
     var o = motiveLoad(), v = this.value; if (v.trim()) o[editingId] = v; else delete o[editingId];
-    motiveSave(o); $('f-mot-n').textContent = v.length + '/1500字';
+    motiveSave(o); $('f-mot-n').textContent = v.length + '/1500字'; msLater();
   });
   $('f-mot-q').addEventListener('click', function (e) {
     var b = e.target.closest('[data-motq]'); if (!b) return;
@@ -3773,10 +3888,11 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       '<div class="st-tiles">' +
       '<div class="st-tile"><small>今週の活動</small><b>' + cur.n + '<i>件</i></b><span>' + (diff > 0 ? '先週より +' + diff : diff < 0 ? '先週より ' + diff : '先週と同じ') + '</span></div>' +
       '<div class="st-tile"><small>ES提出(累計)</small><b>' + d.esCo + '<i>社</i></b><span>状況と予定から</span></div>' +
-      '<div class="st-tile"><small>連続活動</small><b>' + d.streak + '<i>週</i></b><span>' + (d.streak ? '続いています' : '今週が最初の一歩') + '</span></div>' +
+      '<div class="st-tile"><small>連続活動</small><b>' + d.streak + '<i>週</i></b><span>' + (d.streak ? (d.restUsed ? 'お休みの週も数えています' : '続いています') : '今週が最初の一歩') + '</span></div>' +
       '</div>' +
       '<div class="st-card"><h3>週ごとの活動(直近8週)</h3><div class="st-chart" role="img" aria-label="週ごとの活動件数の棒グラフ">' + cols + '</div><div class="st-xl">' + xl + '</div>' +
       '<div class="st-legend">' + legend + '</div></div>' +
+      msHtml() +
       '<p class="hint">「完了」にした予定が、その日付の週(月曜はじまり)に数えられます。凡例の数字は今週の件数です。</p></div>';
   }
 
@@ -3844,6 +3960,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       else if (wk) out.push(C.wk.replace('{n}', wk));
       else out.push(C.free);
     }
+    if (pendingCheer && pendingCheer.length) { out = pendingCheer.concat(pendingOnly ? [] : out.slice(0, 1)); pendingCheer = []; pendingOnly = false; }
     return out;
   }
   var cheerTimers = [];
@@ -4022,6 +4139,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     renderStats();
     renderMp();
     renderFlow();
+    checkMilestones();
     renderTpl();
     renderQ();
     renderEs();
