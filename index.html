@@ -1023,6 +1023,11 @@ html[data-fs="2"] { --fs: 1.28; }
 .stepc-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .stepc-h .mini { margin: 0; min-height: 32px; }
 .r-stock { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: calc(12.5px * var(--fs)); color: var(--muted); font-weight: 400; } .r-stock input { width: 20px; height: 20px; flex: none; }
+.srch-x { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; padding: 0; }
+.srch-x .mini { margin: 0; min-height: 36px; }
+.srch-x .sx-l { flex: 0 0 100%; font-size: calc(12px * var(--fs)); color: var(--muted); }
+.ivm-feel { display: flex; gap: 8px; flex-wrap: wrap; }
+.ivm-feel .fchip { min-height: 40px; }
 .tb-more { margin: 10px 0 0; text-align: center; } .tb-more .mini { margin: 0; min-height: 40px; }
 .stepc { padding: 10px 12px; }
 .stepc-s { display: flex; flex-direction: column; gap: 0; margin: 4px 0 8px; } .stepc-s span { color: var(--muted); font-size: calc(12.5px * var(--fs)); overflow-wrap: anywhere; }
@@ -1776,6 +1781,18 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     <div class="field"><label for="qa-title">内容(任意)</label><input type="text" id="qa-title" maxlength="200" placeholder="例: オンライン説明会、一次面接"></div>
     <p class="err" id="qa-err" role="alert" hidden></p>
     <div class="brow qa-foot"><button type="button" class="btn primary" id="qa-save">追加</button><button type="button" class="btn" id="qa-close">閉じる</button></div>
+  </div>
+</div>
+
+<!-- 面接メモ(面接のあと30秒で残す) -->
+<div class="overlay" id="ivmOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ivm-title">
+    <h3 id="ivm-title">面接メモ</h3>
+    <p class="hint" id="ivm-sub"></p>
+    <div class="field"><label>手応え</label><div class="ivm-feel" id="ivm-feel"><button type="button" class="fchip" data-ivmf="◎ よかった" aria-pressed="false">◎ よかった</button><button type="button" class="fchip" data-ivmf="○ ふつう" aria-pressed="false">○ ふつう</button><button type="button" class="fchip" data-ivmf="△ いまいち" aria-pressed="false">△ いまいち</button></div></div>
+    <div class="field"><label for="ivm-q">聞かれたこと・答えたこと</label><textarea id="ivm-q" rows="4" maxlength="3000" placeholder="例: ガクチカを深掘り。サークルの人数が増えた理由を聞かれた"></textarea></div>
+    <div class="field"><label for="ivm-r">反省・次にやること</label><textarea id="ivm-r" rows="3" maxlength="3000" placeholder="例: 数字で答えられなかった。成果を数字で整理する"></textarea></div>
+    <div class="brow qa-foot"><button type="button" class="btn primary" id="ivm-save">保存</button><button type="button" class="btn" id="ivm-close">閉じる</button></div>
   </div>
 </div>
 
@@ -2868,6 +2885,13 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
           '<span class="wk-act"><button type="button" class="mini" data-res="' + esc(x.c.id) + '|' + esc(x.e.id) + '|pass">通過</button><button type="button" class="mini" data-res="' + esc(x.c.id) + '|' + esc(x.e.id) + '|fail">不合格</button></span></li>';
       }).join('') + '</ul></section>';
     }
+    var ivm = ivMemoList();
+    if (ivm.length) {
+      html += '<section class="day"><h3 class="day-h">面接メモ <span class="mono">忘れないうちに</span></h3><ul class="list">' + ivm.slice(0, 3).map(function (x) {
+        return '<li class="wk"><span class="wk-main"><span class="wk-t mono">' + esc(fmtMD(x.e.date)) + '</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>' + esc(evTitle(x.e)) + '</span></span></span>' +
+          '<span class="wk-act"><button type="button" class="mini" data-ivm="' + esc(x.c.id) + '|' + esc(x.e.id) + '">書く</button></span></li>';
+      }).join('') + '</ul></section>';
+    }
     if (todo.length) {
       html += '<section class="day"><h3 class="day-h">次にやること</h3><ul class="list">' + todo.map(function (c) {
         return '<li class="wk"><button type="button" class="wk-main" data-id="' + esc(c.id) + '"><span class="wk-t mono">▸</span>' +
@@ -3027,9 +3051,42 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       rowsHtml += '<li class="grp-h"><span>見送り <span class="mono">' + outL.length + '社</span></span>' +
         '<button type="button" class="mini" data-outtoggle aria-expanded="' + outOpen + '">' + (outOpen ? '閉じる' : '開く') + '</button></li>' + (outOpen ? listRows(outL) : '');
     }
-    list.innerHTML = vis.length ? rowsHtml
-      : '<li class="empty"><b>該当する企業はありません</b>条件を変えるか、「条件をクリア」を押してください。</li>';
+    list.innerHTML = (vis.length ? rowsHtml
+      : '<li class="empty"><b>該当する企業はありません</b>条件を変えるか、「条件をクリア」を押してください。</li>') + srchExtra(toks);
   }
+  /* 企業の検索語で、締切リストとストックも1タップで探せるようにする */
+  function srchExtra(toks) {
+    if (!toks.length) return '';
+    var t = todayIso(), qs = toks.map(kf), b = '';
+    ['intern', 'main'].forEach(function (k) {
+      var n = 0; ((dlRaw(k) || {}).items || []).forEach(function (x) {
+        if (x.d && x.d < t) return;
+        var h = dlHay(x); if (qs.every(function (w) { return h.indexOf(w) >= 0; })) n++;
+      });
+      if (n) b += '<button type="button" class="mini" data-sx="dl|' + k + '">' + (k === 'main' ? '本選考' : 'インターン') + 'の締切リスト ' + n + '件</button>';
+    });
+    var g = 0;
+    function ok(h) { h = nz(h); return toks.every(function (w) { return h.indexOf(w) >= 0; }); }
+    templates.forEach(function (x) { if (ok(x.title + ' ' + x.body)) g++; });
+    items.forEach(function (c) {
+      c.subs.forEach(function (x) { if (ok(c.name + ' ' + x.label + ' ' + x.body)) g++; });
+      c.events.forEach(function (e) { if (e.log && ok(c.name + ' ' + evTitle(e) + ' ' + e.log)) g++; });
+    });
+    questions.forEach(function (q) { if (ok(q.q + ' ' + q.a)) g++; });
+    if (g) b += '<button type="button" class="mini" data-sx="gs">ストック(ES・面接記録など) ' + g + '件</button>';
+    return b ? '<li class="srch-x"><span class="sx-l">ほかも探す</span>' + b + '</li>' : '';
+  }
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sx]'); if (!b) return;
+    var p = b.getAttribute('data-sx').split('|'), q = cQuery;
+    if (p[0] === 'gs') {
+      var tb = $('tab-stock'); if (tb) tb.click();
+      $('gSearch').value = q; gsText = q; gsToggle();
+    } else {
+      dlF.kind = p[1]; dlF.q = q; dlF.mode = 'all'; dlF.lim = 40;
+      openDl(b); $('dl-q').value = q; renderDl();
+    }
+  });
   function renderBoard(base) {
     var cols = STATUS.map(function (st) {
       var cs = base.filter(function (c) { return c.status === st.key; }).sort(sorterFor());
@@ -3364,6 +3421,18 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       c.events.forEach(function (e) { if (e.done && !e.result && e.date && RES_TYPES.indexOf(e.type) >= 0) out.push({ c: c, e: e }); });
     });
     return out.sort(function (a, b) { return a.e.date < b.e.date ? -1 : a.e.date > b.e.date ? 1 : 0; });
+  }
+  function ivMemoList() {
+    var out = [];
+    items.forEach(function (c) {
+      if (c.status === 'out') return;
+      c.events.forEach(function (e) {
+        if (e.type !== 'interview' || !e.date || ivHas(e)) return;
+        var n = daysUntil(e.date); if (n > 0 || n < -7) return;
+        out.push({ c: c, e: e });
+      });
+    });
+    return out.sort(function (a, b) { return a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : 0; });
   }
   function reachedOf(c) {
     var r = { es: false, test: false, prei: false, interview: false, offer: false }, st = stOf(c.status).step;
@@ -8810,6 +8879,34 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   }
   $('qaBtn').addEventListener('click', function (e) { openQA(e.currentTarget); });
   $('qa-close').addEventListener('click', function () { closeOv('qaOverlay'); });
+  /* ---------- 面接メモ ---------- */
+  var ivmT = null, ivmFeel = '';
+  function ivmFeelSet(v) { ivmFeel = v; Array.prototype.forEach.call($('ivm-feel').querySelectorAll('[data-ivmf]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ivmf') === v)); }); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ivm]'); if (!b) return;
+    var p = b.getAttribute('data-ivm').split('|'), c = items.filter(function (x) { return x.id === p[0]; })[0], ev = c && findEv(p[0], p[1]);
+    if (!c || !ev) return;
+    ivmT = { cid: p[0], eid: p[1] };
+    $('ivm-sub').textContent = c.name + ' ・ ' + evTitle(ev) + '(' + fmtMD(ev.date) + ')';
+    $('ivm-q').value = ''; $('ivm-r').value = ''; ivmFeelSet('');
+    opener = b; openOv('ivmOverlay'); setTimeout(function () { try { $('ivm-q').focus(); } catch (x) {} }, 50);
+  });
+  $('ivm-feel').addEventListener('click', function (e) { var b = e.target.closest('[data-ivmf]'); if (b) ivmFeelSet(ivmFeel === b.getAttribute('data-ivmf') ? '' : b.getAttribute('data-ivmf')); });
+  $('ivm-close').addEventListener('click', function () { closeOv('ivmOverlay'); });
+  $('ivmOverlay').addEventListener('click', function (e) { if (e.target === $('ivmOverlay')) closeOv('ivmOverlay'); });
+  $('ivm-save').addEventListener('click', function () {
+    if (busy || !ivmT) return;
+    var q = $('ivm-q').value.trim(), r = $('ivm-r').value.trim();
+    if (!q && !r && !ivmFeel) { closeOv('ivmOverlay'); return; }
+    var c = items.filter(function (x) { return x.id === ivmT.cid; })[0]; if (!c) { closeOv('ivmOverlay'); return; }
+    var log = (q ? '【聞かれたこと・答えたこと】\n' + q : '') + (q && r ? '\n\n' : '') + (r ? '【反省・次にやること】\n' + r : '');
+    var obj = toDoc(c), eid = ivmT.eid, fl = ivmFeel;
+    obj.events = c.events.map(function (e) { return e.id === eid ? Object.assign({}, e, { log: log, feel: fl, done: true }) : e; });
+    obj.updatedAt = Date.now();
+    busy = true;
+    persist('companies', c.id, obj).then(function () { closeOv('ivmOverlay'); toast('面接メモを保存しました'); })
+      .catch(function (er) { fail(er, '保存'); }).then(function () { busy = false; });
+  });
   $('qa-name').addEventListener('input', qaSyncKind);
   $('qaOverlay').addEventListener('click', function (e) {
     var k = e.target.closest('[data-qak]');
@@ -9742,7 +9839,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     document.addEventListener('touchend', end, { passive: true });
     document.addEventListener('touchcancel', end, { passive: true });
   })();
-  var CLOSERS = { shOverlay: function () { closeOv('shOverlay'); }, dOverlay: function () { closeOv('dOverlay'); }, cOverlay: function () { closeOv('cOverlay'); }, rOverlay: function () { closeOv('rOverlay'); }, pOverlay: function () { closeOv('pOverlay'); }, mOverlay: function () { closeOv('mOverlay'); }, kOverlay: function () { closeOv('kOverlay'); }, aOverlay: closeAxes, bOverlay: function () { closeOv('bOverlay'); }, qOverlay: closeQSheet, tOverlay: closeTplSheet, overlay: closeSheet };
+  var CLOSERS = { ivmOverlay: function () { closeOv('ivmOverlay'); }, shOverlay: function () { closeOv('shOverlay'); }, dOverlay: function () { closeOv('dOverlay'); }, cOverlay: function () { closeOv('cOverlay'); }, rOverlay: function () { closeOv('rOverlay'); }, pOverlay: function () { closeOv('pOverlay'); }, mOverlay: function () { closeOv('mOverlay'); }, kOverlay: function () { closeOv('kOverlay'); }, aOverlay: closeAxes, bOverlay: function () { closeOv('bOverlay'); }, qOverlay: closeQSheet, tOverlay: closeTplSheet, overlay: closeSheet };
   Object.keys(CLOSERS).forEach(function (id) {
     $(id).addEventListener('mousedown', function (e) { if (e.target === $(id)) CLOSERS[id](); });
   });
