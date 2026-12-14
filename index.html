@@ -1028,6 +1028,7 @@ html[data-fs="2"] { --fs: 1.28; }
 .srch-x .sx-l { flex: 0 0 100%; font-size: calc(12px * var(--fs)); color: var(--muted); }
 .ivm-feel { display: flex; gap: 8px; flex-wrap: wrap; }
 .ivm-feel .fchip { min-height: 40px; }
+.es-tb { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .tb-more { margin: 10px 0 0; text-align: center; } .tb-more .mini { margin: 0; min-height: 40px; }
 .stepc { padding: 10px 12px; }
 .stepc-s { display: flex; flex-direction: column; gap: 0; margin: 4px 0 8px; } .stepc-s span { color: var(--muted); font-size: calc(12.5px * var(--fs)); overflow-wrap: anywhere; }
@@ -1389,7 +1390,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     <div id="sv-es" hidden>
       <div class="controls">
         <input type="search" id="esSearch" autocomplete="off" placeholder="企業名・設問・本文で検索" aria-label="提出ESを検索">
-        <div class="es-top"><span class="mono" id="es-count"></span><button type="button" class="mini" id="es-all" style="margin-top:0">すべて開く</button></div>
+        <div class="es-top"><span class="mono" id="es-count"></span><span class="es-tb"><button type="button" class="mini" id="es-copyall" style="margin-top:0">まとめてコピー</button><button type="button" class="mini" id="es-csv" style="margin-top:0">CSV</button><button type="button" class="mini" id="es-all" style="margin-top:0">すべて開く</button></span></div>
       </div>
       <ul class="list" id="esList"></ul>
     </div>
@@ -3272,6 +3273,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (!t) return '<p class="es-none">まだ入っていません</p>';
     return t.split(/\n{2,}/).map(function (p) { return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
   }
+  var esVisCur = [];
   function renderEs() {
     var list = $('esList'); if (!list) return;
     if (!loaded) { list.innerHTML = '<li class="empty"><b>読み込み中</b>企業ごとのESがここに並びます。</li>'; return; }
@@ -3281,6 +3283,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       var h = nz(c.name + ' ' + c.subs.map(function (s) { return s.label + ' ' + s.body; }).join(' '));
       return qs.every(function (w) { return h.indexOf(w) >= 0; });
     }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    esVisCur = vis;
     $('es-count').textContent = cs.length ? cs.length + '社' : '';
     if (!cs.length) {
       list.innerHTML = '<li class="empty"><b>まだESがありません</b>「企業」で企業を開き、ESの設問と本文を入れると、ここから企業ごとにまとめて読めます。</li>';
@@ -3301,10 +3304,10 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
             '<span class="t-count mono' + (over ? ' over' : '') + '">' + n + '字' + (s.limit ? ' / ' + s.limit + '字' : '') + (over ? '(' + (n - s.limit) + '字オーバー)' : '') + '</span></div>' +
             (s.limit ? '<div class="es-bar' + (over ? ' over' : '') + '"><i style="width:' + pct + '%"></i></div>' : '') +
             '<div class="es-body">' + esParas(s.body) + '</div>' +
-            (s.body.trim() ? '<button type="button" class="mini" data-escopy="' + esc(c.id) + '|' + esc(s.id) + '">この設問をコピー</button>' : '') +
+            (s.body.trim() ? '<button type="button" class="mini" data-escopy="' + esc(c.id) + '|' + esc(s.id) + '|q">設問ごとコピー</button><button type="button" class="mini" data-escopy="' + esc(c.id) + '|' + esc(s.id) + '">回答だけ</button>' : '') +
             '</section>';
         }).join('') +
-        '<button type="button" class="mini" data-esopen="' + esc(c.id) + '">企業の画面で編集</button></div></details></li>';
+        '<button type="button" class="mini" data-escoall="' + esc(c.id) + '">この企業をまとめてコピー</button><button type="button" class="mini" data-esopen="' + esc(c.id) + '">企業の画面で編集</button></div></details></li>';
     }).join('');
   }
   function tplRowHtml(t, used) {
@@ -6942,11 +6945,41 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (c) {
       var k = c.getAttribute('data-escopy').split('|'), co = items.filter(function (x) { return x.id === k[0]; })[0];
       var sub = co && co.subs.filter(function (s) { return s.id === k[1]; })[0];
-      if (sub) copyText(sub.body, '「' + (sub.label || 'ES') + '」をコピーしました', function () { toast('自動でコピーできませんでした。企業の画面から選択してコピーしてください'); });
+      if (sub) copyText(k[2] === 'q' ? esQa(sub, 1) : sub.body, '「' + (sub.label || 'ES') + '」を' + (k[2] === 'q' ? '設問ごと' : '') + 'コピーしました', function () { toast('自動でコピーできませんでした。企業の画面から選択してコピーしてください'); });
       return;
     }
+    var ca = e.target.closest('[data-escoall]');
+    if (ca) { var cc = items.filter(function (x) { return x.id === ca.getAttribute('data-escoall'); })[0]; if (cc) copyText(esAllText([cc]), cc.name + 'のESを、設問ごとコピーしました', function () { toast('自動でコピーできませんでした'); }); return; }
     var o = e.target.closest('[data-esopen]');
     if (o) openSheet(o.getAttribute('data-esopen'), o);
+  });
+  /* AIに渡しやすいように、設問と回答をセットで書き出す */
+  function esQa(sub, n) {
+    var lim = sub.limit && !/\d+\s*(字|文字)/.test(sub.label || '') ? '(' + sub.limit + '字以内)' : '';
+    return 'Q' + n + '. ' + (sub.label || '(設問名なし)') + lim + '\nA. ' + String(sub.body || '').trim();
+  }
+  function esAllText(cs) {
+    return cs.map(function (c) {
+      var subs = c.subs.filter(function (s) { return s.label.trim() || s.body.trim(); });
+      return '■ ' + c.name + '(' + (c.kind === 'main' ? '本選考' : 'インターン') + '・' + statusLabel(c.status, c.kind) + ')\n\n' + subs.map(function (s, i) { return esQa(s, i + 1); }).join('\n\n');
+    }).join('\n\n----------\n\n');
+  }
+  $('es-copyall').addEventListener('click', function () {
+    if (!esVisCur.length) { toast('コピーするESがありません'); return; }
+    copyText(esAllText(esVisCur), esVisCur.length + '社のESを、設問ごとコピーしました', function () { toast('自動でコピーできませんでした。CSVで書き出してください'); });
+  });
+  $('es-csv').addEventListener('click', function () {
+    if (!esVisCur.length) { toast('書き出すESがありません'); return; }
+    var rows = [['企業名', '区分', '状況', '設問', '回答', '文字数', '文字数制限']];
+    esVisCur.forEach(function (c) {
+      c.subs.forEach(function (s) {
+        if (!(s.label.trim() || s.body.trim())) return;
+        rows.push([c.name, c.kind === 'main' ? '本選考' : 'インターン', statusLabel(c.status, c.kind), s.label, s.body, countChars(s.body), s.limit || '']);
+      });
+    });
+    var csv = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+    saveFile('shukatsu-ES-' + ymdCompact(new Date()) + '.csv', csv, 'text/csv')
+      .then(function () { toast((rows.length - 1) + '件の設問をCSVに書き出しました'); }).catch(function () { toast('書き出せませんでした'); });
   });
   $('tSearch').addEventListener('input', function (e) { tText = e.target.value; renderTpl(); });
   $('catChips').addEventListener('click', function (e) {
