@@ -1028,6 +1028,12 @@ html[data-fs="2"] { --fs: 1.28; }
 .srch-x .sx-l { flex: 0 0 100%; font-size: calc(12px * var(--fs)); color: var(--muted); }
 .ivm-feel { display: flex; gap: 8px; flex-wrap: wrap; }
 .ivm-feel .fchip { min-height: 40px; }
+.esx-list { list-style: none; margin: 8px 0; padding: 0; max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.esx-list label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.esx-list label.on { border-color: var(--accent); }
+.esx-list input { width: 20px; height: 20px; min-height: 0; flex: 0 0 auto; }
+.esx-list .esx-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.esx-list small { color: var(--muted); font-size: calc(12px * var(--fs)); white-space: nowrap; }
 .es-tb { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .tb-more { margin: 10px 0 0; text-align: center; } .tb-more .mini { margin: 0; min-height: 40px; }
 .stepc { padding: 10px 12px; }
@@ -1390,7 +1396,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     <div id="sv-es" hidden>
       <div class="controls">
         <input type="search" id="esSearch" autocomplete="off" placeholder="企業名・設問・本文で検索" aria-label="提出ESを検索">
-        <div class="es-top"><span class="mono" id="es-count"></span><span class="es-tb"><button type="button" class="mini" id="es-copyall" style="margin-top:0">まとめてコピー</button><button type="button" class="mini" id="es-csv" style="margin-top:0">CSV</button><button type="button" class="mini" id="es-all" style="margin-top:0">すべて開く</button></span></div>
+        <div class="es-top"><span class="mono" id="es-count"></span><span class="es-tb"><button type="button" class="mini" id="es-copyall" style="margin-top:0">企業を選んでコピー</button><button type="button" class="mini" id="es-all" style="margin-top:0">すべて開く</button></span></div>
       </div>
       <ul class="list" id="esList"></ul>
     </div>
@@ -1782,6 +1788,16 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     <div class="field"><label for="qa-title">内容(任意)</label><input type="text" id="qa-title" maxlength="200" placeholder="例: オンライン説明会、一次面接"></div>
     <p class="err" id="qa-err" role="alert" hidden></p>
     <div class="brow qa-foot"><button type="button" class="btn primary" id="qa-save">追加</button><button type="button" class="btn" id="qa-close">閉じる</button></div>
+  </div>
+</div>
+
+<!-- 提出ESを企業を選んでまとめて出力 -->
+<div class="overlay" id="esxOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="esx-title">
+    <h3 id="esx-title">コピーするESを選ぶ</h3>
+    <div class="es-top"><span class="mono" id="esx-n"></span><button type="button" class="mini" id="esx-all" style="margin-top:0;margin-left:auto">すべて選ぶ</button></div>
+    <ul class="esx-list" id="esx-list"></ul>
+    <div class="brow qa-foot"><button type="button" class="btn primary" id="esx-copy" disabled>コピー</button><button type="button" class="btn" id="esx-csv" disabled>CSV</button><button type="button" class="btn" id="esx-close">閉じる</button></div>
   </div>
 </div>
 
@@ -6964,14 +6980,40 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       return '■ ' + c.name + '(' + (c.kind === 'main' ? '本選考' : 'インターン') + '・' + statusLabel(c.status, c.kind) + ')\n\n' + subs.map(function (s, i) { return esQa(s, i + 1); }).join('\n\n');
     }).join('\n\n----------\n\n');
   }
-  $('es-copyall').addEventListener('click', function () {
-    if (!esVisCur.length) { toast('コピーするESがありません'); return; }
-    copyText(esAllText(esVisCur), esVisCur.length + '社のESを、設問ごとコピーしました', function () { toast('自動でコピーできませんでした。CSVで書き出してください'); });
+  /* 企業を選んで、設問と回答をまとめてコピー/CSV */
+  function esxCos() { return items.filter(function (c) { return c.subs.some(function (s) { return s.label.trim() || s.body.trim(); }); }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }); }
+  function esxSel() { var ids = {}; Array.prototype.forEach.call($('esx-list').querySelectorAll('input:checked'), function (i) { ids[i.value] = 1; }); return esxCos().filter(function (c) { return ids[c.id]; }); }
+  function esxSync() {
+    var n = esxSel().length, all = $('esx-list').querySelectorAll('input').length;
+    $('esx-n').textContent = n ? n + '社を選択中' : 'コピーしたい企業を選んでください';
+    $('esx-copy').disabled = $('esx-csv').disabled = !n;
+    $('esx-all').textContent = n === all && all ? 'すべて外す' : 'すべて選ぶ';
+    Array.prototype.forEach.call($('esx-list').querySelectorAll('label'), function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
+  }
+  $('es-copyall').addEventListener('click', function (e) {
+    var cs = esxCos(); if (!cs.length) { toast('まだESがありません'); return; }
+    $('esx-list').innerHTML = cs.map(function (c) {
+      var n = c.subs.filter(function (s) { return s.label.trim() || s.body.trim(); }).length;
+      return '<li><label><input type="checkbox" value="' + esc(c.id) + '"><span class="esx-t"><b>' + esc(c.name) + '</b></span><small>' + n + '設問</small></label></li>';
+    }).join('');
+    esxSync(); opener = e.currentTarget; openOv('esxOverlay');
   });
-  $('es-csv').addEventListener('click', function () {
-    if (!esVisCur.length) { toast('書き出すESがありません'); return; }
+  $('esx-list').addEventListener('change', esxSync);
+  $('esx-all').addEventListener('click', function () {
+    var ins = $('esx-list').querySelectorAll('input'), on = !Array.prototype.every.call(ins, function (i) { return i.checked; });
+    Array.prototype.forEach.call(ins, function (i) { i.checked = on; }); esxSync();
+  });
+  $('esx-close').addEventListener('click', function () { closeOv('esxOverlay'); });
+  $('esxOverlay').addEventListener('click', function (e) { if (e.target === $('esxOverlay')) closeOv('esxOverlay'); });
+  $('esx-copy').addEventListener('click', function () {
+    var cs = esxSel(); if (!cs.length) return;
+    copyText(esAllText(cs), cs.length + '社のESを、設問ごとコピーしました', function () { toast('自動でコピーできませんでした。CSVで書き出してください'); });
+    closeOv('esxOverlay');
+  });
+  $('esx-csv').addEventListener('click', function () {
+    var cs = esxSel(); if (!cs.length) return;
     var rows = [['企業名', '区分', '状況', '設問', '回答', '文字数', '文字数制限']];
-    esVisCur.forEach(function (c) {
+    cs.forEach(function (c) {
       c.subs.forEach(function (s) {
         if (!(s.label.trim() || s.body.trim())) return;
         rows.push([c.name, c.kind === 'main' ? '本選考' : 'インターン', statusLabel(c.status, c.kind), s.label, s.body, countChars(s.body), s.limit || '']);
@@ -6979,7 +7021,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     });
     var csv = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
     saveFile('shukatsu-ES-' + ymdCompact(new Date()) + '.csv', csv, 'text/csv')
-      .then(function () { toast((rows.length - 1) + '件の設問をCSVに書き出しました'); }).catch(function () { toast('書き出せませんでした'); });
+      .then(function () { toast(cs.length + '社・' + (rows.length - 1) + '件の設問をCSVに書き出しました'); closeOv('esxOverlay'); }).catch(function () { toast('書き出せませんでした'); });
   });
   $('tSearch').addEventListener('input', function (e) { tText = e.target.value; renderTpl(); });
   $('catChips').addEventListener('click', function (e) {
@@ -7951,6 +7993,11 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       if (/受検|受験|適性検査|Webテスト|SPI|玉手箱|テストセンター/i.test(bl2) || (/受検|受験|適性検査|Webテスト|SPI|玉手箱|テストセンター/i.test(nl.slice(Math.max(0, best.li - 1), best.li + 2).join(' ')) && /受検期限|受験期限|受検期日|受験期日/.test(all))) ty = 'test';
     }
     if (!ty && best && best.dl) ty = 'deadline';
+    /* 種類の言葉がなくても、昼食つきで3時間以上の予約・案内は、1日の仕事体験(インターン)として扱う */
+    if (!ty) {
+      var dm = /(\d{1,2})[:：](\d{2})\s*[~〜～\-－ー]\s*(\d{1,2})[:：](\d{2})/.exec(nfk(all));
+      if (dm && /昼食|お弁当|ランチ/.test(all) && (Number(dm[3]) * 60 + Number(dm[4])) - (Number(dm[1]) * 60 + Number(dm[2])) >= 180) ty = 'intern';
+    }
     res.type = ty || 'seminar';
     (function () {
       if (ty === 'deadline' || !/日程調整|日程予約|予約受付|予約期間|予約フォーム|候補日|日程を(?:お|ご)?(?:予約|選)|(?:以下|下記)の日程|日程のご案内|ご都合の(?:良|よ)い(?:日|日程)|ご希望の日程/.test(all)) return;
@@ -8100,7 +8147,8 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
           for (var q = k + 1; q < lines.length && q <= k + 8; q++) {
             var raw = lines[q];
             if (!raw.trim()) { if (out.length || q > k + 2) break; continue; }
-            if (isMark(raw)) break;
+            /* 見出しの直後の行が「【対面開催・福岡】会場名」のように、【】のあとに続きがあるなら、その内容として読む */
+            if (isMark(raw) && !(q === k + 1 && /^[\s　]*【[^】\n]{1,20}】[\s　]*[^\s　】]/.test(raw))) break;
             out.push(clean(raw));
             if (!multi) break;
           }
@@ -8346,6 +8394,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       var dcn2 = coDictFind(all), k1 = nz(res.company).replace(/[\s　]/g, ''), k2 = nz(dcn2).replace(/[\s　]/g, '');
       if (dcn2 && ((k2.length > k1.length && k2.indexOf(k1) === 0 && k1.length >= 2) || (k2.length >= 4 && k1.length > k2.length && k1.slice(-k2.length) === k2))) { res.company = dcn2; res.coDl = true; }
     }
+    res.company = res.company.replace(/[\s　]*(?:登録解除|配信停止|配信を停止|購読解除|メール配信解除|Unsubscribe)[\s　]*$/i, '').trim() || res.company;
     res.company = res.company.replace(/[\s　]*(?:採用担当(?:者|です)?|人事部?|様|より|から|では|です|の|は|が|へ)+$/, '').trim() || res.company;
     /* 企業名の末尾に付いた「インターン」「新卒採用」などの区分・部署名は企業名に含めない */
     for (var cz = 0; cz < 3; cz++) {
@@ -9872,7 +9921,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     document.addEventListener('touchend', end, { passive: true });
     document.addEventListener('touchcancel', end, { passive: true });
   })();
-  var CLOSERS = { ivmOverlay: function () { closeOv('ivmOverlay'); }, shOverlay: function () { closeOv('shOverlay'); }, dOverlay: function () { closeOv('dOverlay'); }, cOverlay: function () { closeOv('cOverlay'); }, rOverlay: function () { closeOv('rOverlay'); }, pOverlay: function () { closeOv('pOverlay'); }, mOverlay: function () { closeOv('mOverlay'); }, kOverlay: function () { closeOv('kOverlay'); }, aOverlay: closeAxes, bOverlay: function () { closeOv('bOverlay'); }, qOverlay: closeQSheet, tOverlay: closeTplSheet, overlay: closeSheet };
+  var CLOSERS = { esxOverlay: function () { closeOv('esxOverlay'); }, ivmOverlay: function () { closeOv('ivmOverlay'); }, shOverlay: function () { closeOv('shOverlay'); }, dOverlay: function () { closeOv('dOverlay'); }, cOverlay: function () { closeOv('cOverlay'); }, rOverlay: function () { closeOv('rOverlay'); }, pOverlay: function () { closeOv('pOverlay'); }, mOverlay: function () { closeOv('mOverlay'); }, kOverlay: function () { closeOv('kOverlay'); }, aOverlay: closeAxes, bOverlay: function () { closeOv('bOverlay'); }, qOverlay: closeQSheet, tOverlay: closeTplSheet, overlay: closeSheet };
   Object.keys(CLOSERS).forEach(function (id) {
     $(id).addEventListener('mousedown', function (e) { if (e.target === $(id)) CLOSERS[id](); });
   });
