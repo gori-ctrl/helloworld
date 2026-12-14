@@ -7824,7 +7824,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
         if (mo < 1 || mo > 12 || d < 1 || d > 31) return;
         spans.push({ s: st, e: en });
         var tt = timeIn(ln.slice(en));
-        var sc = (/開催日|日時|日程|^\s*(?:時間|When|Time|Date)\s*[:：]|実施日|面接日|試験日|参加日|来社日|開催日時/i.test(ln) ? 10 : 0) + (/締切|〆切|期限|まで|deadline|due/i.test(ln) ? 4 : 0);
+        var sc = (/開催日|日時|日程|^\s*(?:時間|When|Time|Date)\s*[:：]|実施日|面接日|試験日|参加日|来社日|開催日時/i.test(ln) ? 10 : 0) + (/締切|〆切|期限|まで|deadline|due/i.test(ln) ? 4 : 0) + (tt && /開催|参加枠|実施|インターン|説明会|セミナー|ワークショップ|座談会|面接/.test(ln) && !/返信|回答|ご連絡|締切|〆切|期限|まで/.test(ln) ? 6 : 0);
         cands.push({ date: iso(y || fixYear(mo, d), mo, d), time: tt ? tt.t : '', end: tt ? tt.e : '', sc: sc, li: li, pos: st, dl: /締切|〆切|期限|必着|期日|deadline|due date/i.test(ln) });
       }
       var reA = /(\d{4})\s*[\/.\-年]\s*(\d{1,2})\s*[\/.\-月]\s*(\d{1,2})\s*日?/g;
@@ -8000,7 +8000,10 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     }
     res.type = ty || 'seminar';
     (function () {
-      if (ty === 'deadline' || !/日程調整|日程予約|予約受付|予約期間|予約フォーム|候補日|日程を(?:お|ご)?(?:予約|選)|(?:以下|下記)の日程|日程のご案内|ご都合の(?:良|よ)い(?:日|日程)|ご希望の日程/.test(all)) return;
+      var manyD = {};
+      cands.forEach(function (c) { if (c.time && !/予約|受付|締切|〆切|期限|回答|返信|エントリー/.test(nl[c.li])) manyD[c.date] = 1; });
+      var sess = Object.keys(manyD).length >= 2 && /日程|開催日|実施日/.test(all) && ty !== 'interview' && ty !== 'test';
+      if (ty === 'deadline' || !(sess || /日程調整|日程予約|予約受付|予約期間|予約フォーム|候補日|日程を(?:お|ご)?(?:予約|選)|(?:以下|下記)の日程|日程のご案内|ご都合の(?:良|よ)い(?:日|日程)|ご希望の日程/.test(all))) return;
       var WIN = /予約|受付|締切|〆切|期限|回答|返信|エントリー/;
       var win = cands.filter(function (c) { return WIN.test(nl[c.li]); }), pc = cands.filter(function (c) { return !WIN.test(nl[c.li]); });
       if (!win.length) return;
@@ -8128,6 +8131,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       res.alts = []; res.cands = []; res.extra = evs.slice(1, 6); res.stepMail = true;
     })();
     res.kind = (/本選考|内々定/.test(all) && !/インターン(?:シップ)?(?:選考|の募集|募集要項)/.test(all)) ? 'main' : /インターン|オープンカンパニー|オープン・カンパニー|仕事体験|1day|ワンデー/i.test(all) ? 'intern' : 'main';
+    if (res.kind === 'main' && res.type === 'intern' && !/本選考|内々定/.test(all)) res.kind = 'intern';
     function strip(x) { return x.replace(/^[\s・･◇◆■□●○▼▽△▲★☆【\[「『＜<]+/, '').replace(/[\s◇◆■□●○▼▽△▲★☆】\]」』＞>]+$/, ''); }
     function clean(x) { return x.replace(/[\s　]+/g, ' ').trim(); }
     function isMark(x) { return /^[\s　]*[◇◆■□●○▼▽△▲★☆【※\[]/.test(x); }
@@ -8142,6 +8146,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
           var after = sx.slice(L.length).replace(/^[◇◆■□●○▼▽△▲★☆】\]」』＞>]+/, ''), inline = '';
           var cm = /^[^:：]*[:：]\s*(.*)$/.exec(after);
           if (cm) inline = cm[1]; else if (/^[\s　]/.test(after) && after.trim()) inline = after.trim();
+          if (!inline) { var bm = /^[】\]」』][\s　:：]*(\S.*)$/.exec(sx.slice(L.length)); if (bm) inline = bm[1]; }
           if (inline) return [clean(inline)];
           var out = [];
           for (var q = k + 1; q < lines.length && q <= k + 8; q++) {
@@ -8206,6 +8211,15 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     res.bring = section(['持ち物・服装', '持ち物/服装', '持ち物', '持参物', '服装', '必要なもの'], true).join('、').slice(0, 300);
     var tN = nfk(text).replace(/(^|[\s(（])(meet\.google\.com\/[a-z0-9\-]+)/gi, '$1https://$2'), urls = tN.match(/https?:\/\/[^\s<>"'）)】」]+/g) || [];
     for (var u = 0; u < urls.length; u++) if (/zoom\.us|meet\.google|teams\.microsoft|teams\.live|webex|whereby|gather\.town/i.test(urls[u])) { res.link = urls[u]; break; }
+    /* 見慣れない会議サービスでも、「面接URL」「参加URL」などの見出しのURLは、オンラインの入室先として読む */
+    if (!res.link && res.type !== 'test' && res.type !== 'deadline') {
+      var ll = nfk(text).split(/\r?\n/);
+      for (var lu = 0; lu < ll.length && !res.link; lu++) {
+        if (!/(?:面接|面談|参加|入室|会議|ミーティング|視聴|配信|説明会|セミナー|オンライン|Web|WEB|ウェブ)\s*(?:会場\s*)?(?:URL|ＵＲＬ|リンク|ルーム)|(?:URL|リンク)\s*[(（]?\s*(?:面接|参加|入室)/i.test(ll[lu])) continue;
+        var uu = /https?:\/\/[^\s<>"'）)】」]+/.exec(ll[lu] + ' ' + (ll[lu + 1] || ''));
+        if (uu && !/unsubscribe|配信停止|mypage|login/i.test(uu[0]) && uu[0].replace(/[。、,.]+$/, '') !== res.mpUrl) res.link = uu[0].replace(/[。、,.]+$/, '');
+      }
+    }
     if (res.link && !res.place) res.place = 'オンライン';
     if (!res.place) {
       /* 「開催方法:オンライン(Zoom)」「オンライン(Zoom)」などの書き方 */
@@ -8394,6 +8408,11 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       var dcn2 = coDictFind(all), k1 = nz(res.company).replace(/[\s　]/g, ''), k2 = nz(dcn2).replace(/[\s　]/g, '');
       if (dcn2 && ((k2.length > k1.length && k2.indexOf(k1) === 0 && k1.length >= 2) || (k2.length >= 4 && k1.length > k2.length && k1.slice(-k2.length) === k2))) { res.company = dcn2; res.coDl = true; }
     }
+    if (res.title) {
+      var t0 = res.title;
+      t0 = t0.replace(/[\s　]*[_＿][\s　]*\S*(?:株式会社|㈱|\(株\))\S*$/, '').replace(/[\s　]*[_＿][\s　]*\S+$/, '').replace(/[\s　]*(?:のご案内|のお知らせ|のご連絡|のご確認|について(?:のご案内)?)[\s　]*$/, '').trim();
+      if (t0.length >= 2) res.title = t0;
+    }
     res.company = res.company.replace(/[\s　]*(?:登録解除|配信停止|配信を停止|購読解除|メール配信解除|Unsubscribe)[\s　]*$/i, '').trim() || res.company;
     res.company = res.company.replace(/[\s　]*(?:採用担当(?:者|です)?|人事部?|様|より|から|では|です|の|は|が|へ)+$/, '').trim() || res.company;
     /* 企業名の末尾に付いた「インターン」「新卒採用」などの区分・部署名は企業名に含めない */
@@ -8422,6 +8441,10 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     })();
     ['日付', '時刻', '場所', '持ち物', '企業名', 'コース', 'マイページURL', 'ID'].forEach(function (n) {
       var v = n === 'コース' ? res.role : n === '日付' ? res.date : n === '時刻' ? res.time : n === '場所' ? res.place : n === '持ち物' ? res.bring : n === '企業名' ? res.company : n === 'マイページURL' ? res.mpUrl : res.mpId;
+      /* マイページ・ID・コースは、メールに出てくるときだけ「見つからなかった」に数える */
+      if (!v && (n === 'コース' || ((n === 'マイページURL' || n === 'ID') && !/ログイン|MyPage|ID\s*[:：]|パスワード/i.test(all)))) return;
+      if (!v && ['deadline', 'test', 'reply', 'fare'].indexOf(res.type) >= 0 && (n === '場所' || n === '持ち物')) return;
+      if (!v && n === '持ち物' && /^オンライン/.test(res.place || '')) return;
       res.found.push([n, !!v]);
     });
     if (res.type === 'test' && !/適性|検査|テスト|SPI|玉手箱|TG-?WEB|GAB|CAB|Webテスト/i.test(res.title)) res.title = '適性検査';
@@ -8606,7 +8629,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       return '<label class="chk-line"><input type="checkbox" data-mq="' + i + '" checked> <span>' + esc(q.label) + ' <span class="mono">' + q.limit + '字</span></span></label>';
     }).join('');
     var ok = p.found.filter(function (x) { return x[1]; }).map(function (x) { return x[0]; }), ng = p.found.filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; });
-    $('m-found').textContent = (p.coGuess && p.company ? '企業名は文面からの推定です(黄色の枠)。' : '') + (ok.length ? '読み取れた: ' + ok.join('・') + '。' : '') + (ng.length ? '見つからなかった: ' + ng.join('・') + '。' : '') + (p.hb && p.hb.length ? '覚えた直し方を反映: ' + p.hb.join('・') + '。' : '') + (p.relNote ? p.relNote : '') + (p.durNote ? p.durNote : '') + (p.cancel === 'cancel' ? '中止のお知らせです。登録ずみの予定があれば、下の欄で取り消せます。' : p.cancel === 'postpone' ? '延期のお知らせです。新しい日程が決まってから、改めて追加してください(この日付は追加しません)。' : '') + (p.change ? (p.change.noAfter ? '日程変更のお知らせです(変更前: ' + fmtMD(p.change.date) + ')。変更後の日付が読み取れなかったので、入れてください。' : '日程変更のお知らせです。変更後の日程を入れました' + (p.change.date ? '(変更前: ' + fmtMD(p.change.date) + (p.change.time ? ' ' + p.change.time : '') + ')。登録ずみなら「更新」で書き換えます。' : '。') ) : '') + (p.pick && p.alts.length ? '日付が複数あります。候補から選んでください。' : '') + '内容を確かめてから追加してください。';
+    $('m-found').textContent = (p.coGuess && p.company ? '企業名は文面からの推定です(黄色の枠)。' : '') + (ng.length ? '見つからなかった: ' + ng.join('・') + '。' : '') + (ok.length ? '読み取れた: ' + ok.join('・') + '。' : '') + (p.hb && p.hb.length ? '覚えた直し方を反映: ' + p.hb.join('・') + '。' : '') + (p.relNote ? p.relNote : '') + (p.durNote ? p.durNote : '') + (p.cancel === 'cancel' ? '中止のお知らせです。登録ずみの予定があれば、下の欄で取り消せます。' : p.cancel === 'postpone' ? '延期のお知らせです。新しい日程が決まってから、改めて追加してください(この日付は追加しません)。' : '') + (p.change ? (p.change.noAfter ? '日程変更のお知らせです(変更前: ' + fmtMD(p.change.date) + ')。変更後の日付が読み取れなかったので、入れてください。' : '日程変更のお知らせです。変更後の日程を入れました' + (p.change.date ? '(変更前: ' + fmtMD(p.change.date) + (p.change.time ? ' ' + p.change.time : '') + ')。登録ずみなら「更新」で書き換えます。' : '。') ) : '') + (p.pick && p.alts.length ? '日付が複数あります。候補から選んでください。' : '') + '内容を確かめてから追加してください。';
     $('m-hreset').hidden = !(p.hb && p.hb.length);
     var alt = $('m-alt');
     var cl = [{ date: p.date, time: p.time, end: p.endTime }].concat(p.alts);
@@ -8629,6 +8652,8 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     Object.keys(FM).forEach(function (n) { var el = $(FM[n]); if (el) { el.classList.remove('m-miss'); el.classList.remove('m-guess'); } });
     p.found.forEach(function (f) { var el = FM[f[0]] && $(FM[f[0]]); if (el && !f[1] && (f[0] === '企業名' || f[0] === '日付') && !(f[0] === '日付' && (p.result || p.qs.length || p.offer))) el.classList.add('m-miss'); });
     if (p.coGuess && p.company) $('m-name').classList.add('m-guess');
+    /* 場所が読み取れなかった予定は、場所の欄も目立たせる */
+    if (!p.place && !p.link && ['seminar', 'intern', 'interview', 'talk', 'ob'].indexOf(p.type) >= 0 && p.date) $('m-place').classList.add('m-miss');
     mailParsed = p;
     mailCompany(); syncSecs();
     mailMode('single'); $('m-err').hidden = true;
@@ -9443,7 +9468,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   $('m-upd').addEventListener('change', function () { updManual = true; mailRefreshUpd(); mailWarn(); });
   ['m-date', 'm-time', 'm-et', 'm-name'].forEach(function (id) { $(id).addEventListener('input', mailWarn); $(id).addEventListener('change', mailWarn); });
   ['m-mpurl', 'm-mpid'].forEach(function (id) { $(id).addEventListener('input', mailMpNote); });
-  ['m-name', 'm-date'].forEach(function (id) { $(id).addEventListener('input', function () { $(id).classList.remove('m-miss'); $(id).classList.remove('m-guess'); }); });
+  ['m-name', 'm-date', 'm-place'].forEach(function (id) { $(id).addEventListener('input', function () { $(id).classList.remove('m-miss'); $(id).classList.remove('m-guess'); }); });
   $('m-extra').addEventListener('click', function (e) { var b = e.target.closest('[data-mextra]'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
   $('m-alt').addEventListener('click', function (e) {
     var pk = e.target.closest('[data-mpick]');
