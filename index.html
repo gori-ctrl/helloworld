@@ -880,6 +880,17 @@ html[data-fs="2"] { --fs: 1.28; }
 .dl-sv .svsave:disabled { opacity: .45; }
 .dl-sel select { flex: 1 1 30%; min-width: 0; max-width: none; }
 .dl-w { height: 34px; width: auto; max-width: 140px; margin-left: auto; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: calc(13px * var(--fs)); font-family: inherit; }
+.mix-tg { display: flex; gap: 6px; margin: 4px 0 8px; }
+.mix-seg { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); }
+.mix-seg i { display: block; height: 100%; }
+.mix-lg { display: flex; gap: 10px; flex-wrap: wrap; font-size: calc(11px * var(--fs)); color: var(--muted); margin-top: 6px; }
+.mix-lg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.ps-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: calc(14px * var(--fs)); }
+.ps-row input { width: 22px; height: 22px; min-height: 0; flex: none; margin-top: 1px; }
+.ps-row span { min-width: 0; overflow-wrap: anywhere; }
+.ps-row small { display: block; color: var(--muted); font-size: calc(12px * var(--fs)); }
+.ps-row.on span { text-decoration: line-through; color: var(--muted); }
+.ps-h { margin: 12px 0 2px; font-size: calc(12px * var(--fs)); font-weight: 800; color: var(--muted); }
 .fn-t { margin: 16px 0 8px; font-size: calc(13px * var(--fs)); font-weight: 800; }
 .dl-cr { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0; }
 .dl-cr .dl-cnt { flex: 1 1 100%; }
@@ -1802,6 +1813,15 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
 </div>
 
 <!-- 面接メモ(面接のあと30秒で残す) -->
+<div class="overlay" id="psOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ps-title">
+    <h3 id="ps-title">準備チェック</h3>
+    <p class="hint" id="ps-sub"></p>
+    <div id="ps-body"></div>
+    <div class="brow qa-foot"><button type="button" class="btn" id="ps-close">閉じる</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="ivmOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ivm-title">
     <h3 id="ivm-title">面接メモ</h3>
@@ -2902,6 +2922,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
           '<span class="wk-act"><button type="button" class="mini" data-res="' + esc(x.c.id) + '|' + esc(x.e.id) + '|pass">通過</button><button type="button" class="mini" data-res="' + esc(x.c.id) + '|' + esc(x.e.id) + '|fail">不合格</button></span></li>';
       }).join('') + '</ul></section>';
     }
+    html += psHtml();
     var ivm = ivMemoList();
     if (ivm.length) {
       html += '<section class="day"><h3 class="day-h">面接メモ <span class="mono">忘れないうちに</span></h3><ul class="list">' + ivm.slice(0, 3).map(function (x) {
@@ -3441,6 +3462,94 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     });
     return out.sort(function (a, b) { return a.e.date < b.e.date ? -1 : a.e.date > b.e.date ? 1 : 0; });
   }
+  /* 前日・当日の準備チェック: 予定の内容から、確認する項目を自動で作る(チェックはこの端末に保存) */
+  var PS_KEY = 'shukatsu-prepsheet-v1';
+  function psLoad() { try { return JSON.parse(localStorage.getItem(PS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function psSave(o) { try { localStorage.setItem(PS_KEY, JSON.stringify(o)); } catch (e) {} }
+  function psList() {
+    return allUpcoming().filter(function (x) { var n = daysUntil(evDay(x.e)); return (n === 0 || n === 1) && DLT_TYPES.indexOf(x.e.type) < 0; });
+  }
+  function psBring(e) {
+    return String(e.bring || '').split(/[\n、,，]|(?:^|\s)・/).map(function (t) { return t.replace(/^[\s・･\-\*]+/, '').trim(); }).filter(Boolean).slice(0, 12);
+  }
+  function psRq(c) { return questions.filter(function (q) { return q.cat === '逆質問' && q.cid === c.id && String(q.q || '').trim(); }); }
+  function psItems(c, e) {
+    var on = /オンライン|web|zoom|teams|meet/i.test(String(e.place || '')) || (!e.place && !!e.link), t = e.type, out = [];
+    out.push({ k: 'time', g: '日時', l: (evDay(e) === todayIso() ? '今日 ' : '明日 ') + (timeLabel(e) || '時刻') + 'を確認', s: e.meet ? '集合 ' + e.meet : '' });
+    if (on) { out.push({ k: 'net', g: '日時', l: '通信・音声・カメラを試す', s: '静かな場所と、背景も確認' }); }
+    else if (e.place) out.push({ k: 'place', g: '場所', l: '行き方と出発時刻を決める', s: e.place });
+    else out.push({ k: 'place', g: '場所', l: '場所を確認する', s: '場所が未入力です。メールを見直してください' });
+    if (e.link) out.push({ k: 'link', g: '場所', l: '入室URLを開けるか確認', s: e.link, link: e.link });
+    var br = psBring(e);
+    if (br.length) br.forEach(function (b, i) { out.push({ k: 'b' + i, g: '持ち物', l: b }); });
+    else if (t !== 'test') out.push({ k: 'b0', g: '持ち物', l: '筆記用具・メモ・スマホの充電' });
+    if (t === 'test') out.push({ k: 'env', g: '準備', l: '受検環境(通信・電源・電卓・メモ用紙)を整える' });
+    if (t === 'interview' || t === 'intern' || t === 'seminar' || t === 'talk' || t === 'ob') out.push({ k: 'dress', g: '準備', l: '服装・身だしなみを確認' });
+    if (t === 'interview') {
+      out.push({ k: 'mot', g: '準備', l: '志望動機とガクチカを声に出して確認', s: String(motiveLoad()[c.id] || '').trim() ? '' : '志望動機の下書きがまだありません' });
+    }
+    if (t === 'interview' || t === 'talk' || t === 'ob' || t === 'seminar') out.push({ k: 'rq', g: '逆質問', l: '聞くことを2〜3個決める', rq: true });
+    var left = (c.checks || []).filter(function (k) { return !k.done; });
+    left.slice(0, 3).forEach(function (k, i) { out.push({ k: 'c' + i + ':' + String(k.label).slice(0, 12), g: '企業のチェックリスト', l: k.label }); });
+    return out;
+  }
+  function psKey(c, e) { return c.id + '|' + e.id; }
+  function psDone(c, e) { var o = psLoad()[psKey(c, e)]; return o && o.d === evDay(e) ? o.k || [] : []; }
+  function psProg(c, e) { var it = psItems(c, e), d = psDone(c, e); return { n: it.filter(function (x) { return d.indexOf(x.k) >= 0; }).length, all: it.length }; }
+  function psHtml() {
+    var l = psList(); if (!l.length) return '';
+    return '<section class="day"><h3 class="day-h">前日・当日の準備 <span class="mono">持ち物・逆質問まで</span></h3><ul class="list">' + l.slice(0, 4).map(function (x) {
+      var p = psProg(x.c, x.e), n = daysUntil(evDay(x.e));
+      return '<li class="wk"><span class="wk-main"><span class="wk-t mono">' + (n ? '明日' : '今日') + '</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>' + esc((x.e.time ? x.e.time + ' ' : '') + evTitle(x.e)) + ' ・ ' + p.n + '/' + p.all + '</span></span></span>' +
+        '<span class="wk-act"><button type="button" class="mini" data-ps="' + esc(psKey(x.c, x.e)) + '">' + (p.n >= p.all ? '確認' : '準備') + '</button></span></li>';
+    }).join('') + '</ul></section>';
+  }
+  var psT = null;
+  function psRender() {
+    if (!psT) return;
+    var c = items.filter(function (x) { return x.id === psT.cid; })[0], e = c && findEv(psT.cid, psT.eid); if (!c || !e) { closeOv('psOverlay'); return; }
+    var it = psItems(c, e), d = psDone(c, e), g = '', h = '', p = it.filter(function (x) { return d.indexOf(x.k) >= 0; }).length;
+    $('ps-sub').textContent = c.name + ' ・ ' + evTitle(e) + '(' + (daysUntil(evDay(e)) ? '明日' : '今日') + ') ・ ' + p + '/' + it.length;
+    it.forEach(function (x) {
+      if (x.g !== g) { g = x.g; h += '<h4 class="ps-h">' + esc(g) + '</h4>'; }
+      var ck = d.indexOf(x.k) >= 0;
+      h += '<label class="ps-row' + (ck ? ' on' : '') + '"><input type="checkbox" data-pk="' + esc(x.k) + '"' + (ck ? ' checked' : '') + '><span>' + esc(x.l) +
+        (x.link ? '<small><a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + esc(x.link) + '</a></small>' : x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</span></label>';
+      if (x.rq) {
+        var rq = psRq(c);
+        h += '<div class="stack" style="padding:6px 0 4px 32px">' + (rq.length ? rq.slice(0, 5).map(function (q) { return '<div class="ps-rq" style="display:flex;gap:6px;align-items:flex-start"><span style="flex:1;min-width:0;overflow-wrap:anywhere;font-size:calc(13px * var(--fs))">・' + esc(q.q) + '</span><button type="button" class="mini" data-pscp="' + esc(q.id) + '">コピー</button></div>'; }).join('') + (rq.length > 5 ? '<p class="hint">ほか' + (rq.length - 5) + '件</p>' : '') : '<p class="hint">この企業の逆質問はまだありません。</p>') +
+          '<div><button type="button" class="btn sm" data-psrq="1">＋ 逆質問を追加</button></div></div>';
+      }
+    });
+    $('ps-body').innerHTML = h;
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-ps]'); if (!b) return;
+    var p = b.getAttribute('data-ps').split('|'); psT = { cid: p[0], eid: p[1] };
+    psRender(); if (!psT) return;
+    opener = b; openOv('psOverlay');
+  });
+  $('ps-body').addEventListener('change', function (ev) {
+    var i = ev.target.closest('[data-pk]'); if (!i || !psT) return;
+    var c = items.filter(function (x) { return x.id === psT.cid; })[0], e = c && findEv(psT.cid, psT.eid); if (!c || !e) return;
+    var all = psLoad(), key = psKey(c, e), o = all[key] && all[key].d === evDay(e) ? all[key] : { d: evDay(e), k: [] }, k = i.getAttribute('data-pk');
+    o.k = o.k.filter(function (x) { return x !== k; }); if (i.checked) o.k.push(k);
+    all[key] = o;
+    var lim = Date.now() - 4 * 86400000; Object.keys(all).forEach(function (kk) { var dd = parseDate(all[kk].d); if (!dd || dd.getTime() < lim) delete all[kk]; });
+    psSave(all);
+    var full = psItems(c, e).every(function (x) { return o.k.indexOf(x.k) >= 0; });
+    psRender(); renderWeek();
+    if (full) toast('準備ができました。いってらっしゃい');
+  });
+  $('ps-body').addEventListener('click', function (ev) {
+    var cp = ev.target.closest('[data-pscp]');
+    if (cp) { var q = questions.filter(function (x) { return x.id === cp.getAttribute('data-pscp'); })[0]; if (q) copyText(q.q, 'コピーしました'); return; }
+    if (ev.target.closest('[data-psrq]') && psT) {
+      var cid = psT.cid, n = ev.target.closest('[data-psrq]'); closeOv('psOverlay'); openQSheet(null, n, { cat: '逆質問', cid: cid });
+    }
+  });
+  $('ps-close').addEventListener('click', function () { closeOv('psOverlay'); });
+  $('psOverlay').addEventListener('click', function (ev) { if (ev.target === $('psOverlay')) closeOv('psOverlay'); });
   function ivMemoList() {
     var out = [];
     items.forEach(function (c) {
@@ -3546,6 +3655,56 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (inds.length && !(inds.length === 1 && inds[0].k === 'その他・業界不明')) out += '<h3 class="fn-t">業界ごと</h3>' + passRows(inds);
     return out;
   }
+  /* 応募の内訳: 業界・職種ごとに、何社登録していて、うち何社が面接まで進んだか */
+  var fnDim = 'ind', fnView = 'radar';
+  var ROLE_G = [['エンジニア・開発', /エンジニア|開発|SE|システム|プログラ|IT|技術|インフラ|ソフト/i], ['データ・分析', /データ|分析|AI|機械学習|サイエンス|DS/i], ['営業', /営業|セールス|販売/], ['企画・マーケ', /企画|マーケ|広報|PR|商品|プロデュ/], ['コンサル', /コンサル|アドバイザ|リサーチ/], ['事務・管理', /事務|総務|人事|経理|財務|管理|バックオフィス|総合職|一般職/]];
+  function roleGroup(c) { var r = String(c.role || ''); if (!r.trim()) return '職種未入力'; for (var i = 0; i < ROLE_G.length; i++) if (ROLE_G[i][1].test(r)) return ROLE_G[i][0]; return 'その他の職種'; }
+  function mixHtml() {
+    if (!items.length) return '';
+    var m = {}, order = [];
+    items.forEach(function (c) {
+      var k = fnDim === 'ind' ? (industryOf(c.name) || '業界不明') : roleGroup(c);
+      if (!m[k]) { m[k] = { n: 0, iv: 0, out: 0 }; order.push(k); }
+      m[k].n++; if (c.status === 'out') m[k].out++; else if (reachedOf(c).interview) m[k].iv++;
+    });
+    order.sort(function (a, b) { return m[b].n - m[a].n || (a < b ? -1 : 1); });
+    var mx = m[order[0]].n, tot = items.length;
+    /* 3〜7区分なら、区分の数だけ角をもつレーダーチャートで見られる(8区分以上は上位7区分) */
+    var rad = '', useRad = fnView === 'radar' && order.length >= 3;
+    if (useRad) {
+      var top = order.slice(0, 7), N = top.length, cx = 170, cy = 128, R = 72, top0 = Math.max(mx, 2), pts = function (f) { return top.map(function (k, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / N, r = R * f(m[k]) / top0; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }); }, poly = function (p) { return p.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '); };
+      var g = '';
+      [0.25, 0.5, 0.75, 1].forEach(function (f) { g += '<polygon points="' + poly(top.map(function (k, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / N; return [cx + R * f * Math.cos(a), cy + R * f * Math.sin(a)]; })) + '" style="fill:none;stroke:var(--line);stroke-width:1"/>'; });
+      top.forEach(function (k, i) {
+        var a = -Math.PI / 2 + i * 2 * Math.PI / N, c = Math.cos(a), sn = Math.sin(a), lx = cx + (R + 12) * c, ly = cy + (R + 12) * sn + (sn > 0.3 ? 8 : sn < -0.3 ? -13 : 3), an = c > 0.25 ? 'start' : c < -0.25 ? 'end' : 'middle', nm = k.length > 8 ? k.slice(0, 7) + '…' : k;
+        g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + R * c).toFixed(1) + '" y2="' + (cy + R * sn).toFixed(1) + '" style="stroke:var(--line);stroke-width:1"/>' +
+          '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + an + '" style="fill:var(--ink);font-size:11px;font-weight:700">' + esc(nm) + '</text>' +
+          '<text x="' + lx.toFixed(1) + '" y="' + (ly + 12).toFixed(1) + '" text-anchor="' + an + '" style="fill:var(--muted);font-size:10px">' + m[k].n + '社' + (m[k].iv ? '・面接' + m[k].iv : '') + '</text>';
+      });
+      var pn = pts(function (x) { return x.n; }), pi = pts(function (x) { return x.iv; });
+      g += '<polygon points="' + poly(pn) + '" style="fill:var(--accent);fill-opacity:.22;stroke:var(--accent);stroke-width:2;stroke-linejoin:round"/>' +
+        '<polygon points="' + poly(pi) + '" style="fill:var(--ok);fill-opacity:.3;stroke:var(--ok);stroke-width:2;stroke-linejoin:round"/>';
+      pn.forEach(function (q) { g += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3" style="fill:var(--accent)"/>'; });
+      rad = '<svg viewBox="-14 0 368 262" role="img" aria-label="' + esc((fnDim === 'ind' ? '業界' : '職種') + 'ごとの応募数のレーダーチャート') + '" style="width:100%;max-width:420px;display:block;margin:0 auto;overflow:visible">' + g + '</svg>' +
+        '<div class="mix-lg" style="justify-content:center"><span><i style="background:var(--accent)"></i>登録した企業</span><span><i style="background:var(--ok)"></i>面接まで進んだ</span><span>外側の線 = ' + top0 + '社</span></div>' +
+        (order.length > 7 ? '<p class="hint">企業数の多い上位7区分を表示しています。</p>' : '');
+    }
+    var rows = useRad ? '' : order.slice(0, 10).map(function (k) {
+      var x = m[k], w = Math.round(x.n / mx * 100), a = x.n - x.iv - x.out;
+      return '<div class="fn-row"><div class="fn-h"><b>' + esc(k) + '</b><span class="mono">' + x.n + '社(' + Math.round(x.n / tot * 100) + '%)' + (x.iv ? ' 面接' + x.iv : '') + '</span></div>' +
+        '<div class="mix-seg" aria-hidden="true" style="width:' + w + '%"><i style="width:' + Math.round(x.iv / x.n * 100) + '%;background:var(--ok)"></i><i style="width:' + Math.round(a / x.n * 100) + '%;background:var(--accent)"></i><i style="width:' + Math.round(x.out / x.n * 100) + '%;background:var(--muted)"></i></div></div>';
+    }).join('');
+    var more = !useRad && order.length > 10 ? '<p class="hint">ほか' + (order.length - 10) + '区分は省略しています。</p>' : '';
+    var unk = fnDim === 'ind' ? m['業界不明'] : m['職種未入力'];
+    return '<h3 class="fn-t">応募の内訳</h3><div class="mix-tg"><button type="button" class="fchip" data-fnd="ind" aria-pressed="' + (fnDim === 'ind') + '">業界</button><button type="button" class="fchip" data-fnd="role" aria-pressed="' + (fnDim === 'role') + '">職種</button>' + (order.length >= 3 ? '<button type="button" class="fchip" data-fnv="' + (useRad ? 'bar' : 'radar') + '" style="margin-left:auto">' + (useRad ? '棒グラフにする' : 'レーダーにする') + '</button>' : '') + '</div>' + rad + rows + more +
+      (useRad ? '' : '<div class="mix-lg"><span><i style="background:var(--ok)"></i>面接まで進んだ</span><span><i style="background:var(--accent)"></i>選考中・検討中</span><span><i style="background:var(--muted)"></i>見送り</span></div>') +
+      (unk && unk.n >= 2 ? '<p class="hint">' + (fnDim === 'ind' ? '業界がわからない企業が' : '職種が空の企業が') + unk.n + '社あります。' + (fnDim === 'ind' ? '業界は締切リストにある企業名から引いています。' : '企業の「職種・コース」を入れると、ここに反映されます。') + '</p>' : '');
+  }
+  document.addEventListener('click', function (e) {
+    var v = e.target.closest('[data-fnv]'); if (v) { fnView = v.getAttribute('data-fnv') === 'bar' ? 'bar' : 'radar'; renderFunnel(); return; }
+    var b = e.target.closest('[data-fnd]'); if (!b) return;
+    fnDim = b.getAttribute('data-fnd') === 'role' ? 'role' : 'ind'; renderFunnel();
+  });
   function renderFunnel() {
     var box = $('fnBody');
     if (!loaded) { box.innerHTML = '<p class="empty"><b>読み込み中</b></p>'; return; }
@@ -3559,7 +3718,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       });
     });
     if (!tot.es) {
-      box.innerHTML = '<p class="empty"><b>まだ集計できません</b>企業の状況を「ES提出済み」以降にするか、予定(ES・書類締切、適性検査、面接)を完了にすると、ここに通過率が出ます。</p>';
+      box.innerHTML = '<p class="empty"><b>まだ通過率は集計できません</b>企業の状況を「ES提出済み」以降にするか、予定(ES・書類締切、適性検査、面接)を完了にすると、通過率が出ます。</p>' + mixHtml();
       return;
     }
     var rows = [['es', 'ES提出'], ['test', '適性検査'], ['interview', '面接'], ['offer', '内定・参加決定']];
@@ -3574,7 +3733,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
         var p = per[x[0]][0], f = per[x[0]][1], r = Math.round(p / (p + f) * 100);
         return '<div class="fn-row"><div class="fn-h"><b>' + x[1] + '</b><span class="mono">通過' + p + ' / 不合格' + f + '(' + r + '%)</span></div><div class="fn-bar" aria-hidden="true"><i style="width:' + r + '%"></i></div></div>';
       }).join('') : '') + (pass + fail ? breakHtml() : '') +
-      '<p class="hint">現在の状況と、完了にした予定から数えています。「見送り」にした企業も、途中まで進んだ分は数えます。</p></div>';
+      '<p class="hint">現在の状況と、完了にした予定から数えています。「見送り」にした企業も、途中まで進んだ分は数えます。</p>' + mixHtml() + '</div>';
     box.innerHTML = html;
   }
 
@@ -9946,7 +10105,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     document.addEventListener('touchend', end, { passive: true });
     document.addEventListener('touchcancel', end, { passive: true });
   })();
-  var CLOSERS = { esxOverlay: function () { closeOv('esxOverlay'); }, ivmOverlay: function () { closeOv('ivmOverlay'); }, shOverlay: function () { closeOv('shOverlay'); }, dOverlay: function () { closeOv('dOverlay'); }, cOverlay: function () { closeOv('cOverlay'); }, rOverlay: function () { closeOv('rOverlay'); }, pOverlay: function () { closeOv('pOverlay'); }, mOverlay: function () { closeOv('mOverlay'); }, kOverlay: function () { closeOv('kOverlay'); }, aOverlay: closeAxes, bOverlay: function () { closeOv('bOverlay'); }, qOverlay: closeQSheet, tOverlay: closeTplSheet, overlay: closeSheet };
+  var CLOSERS = { psOverlay: function () { closeOv('psOverlay'); }, esxOverlay: function () { closeOv('esxOverlay'); }, ivmOverlay: function () { closeOv('ivmOverlay'); }, shOverlay: function () { closeOv('shOverlay'); }, dOverlay: function () { closeOv('dOverlay'); }, cOverlay: function () { closeOv('cOverlay'); }, rOverlay: function () { closeOv('rOverlay'); }, pOverlay: function () { closeOv('pOverlay'); }, mOverlay: function () { closeOv('mOverlay'); }, kOverlay: function () { closeOv('kOverlay'); }, aOverlay: closeAxes, bOverlay: function () { closeOv('bOverlay'); }, qOverlay: closeQSheet, tOverlay: closeTplSheet, overlay: closeSheet };
   Object.keys(CLOSERS).forEach(function (id) {
     $(id).addEventListener('mousedown', function (e) { if (e.target === $(id)) CLOSERS[id](); });
   });
