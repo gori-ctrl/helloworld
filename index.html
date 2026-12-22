@@ -251,6 +251,18 @@ input[type="search"] { appearance: none; }
 .day { margin-bottom: 26px; }
 .day-h { margin: 0 0 10px; font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--muted); display: flex; gap: 8px; align-items: baseline; }
 .day-h.over { color: var(--bad); }
+/* ホームの色分け: 種類ごとに、見出しの色・左の色帯・薄い背景をそろえる */
+[data-k] { --kc: #7a6f66; }
+[data-k="res"] { --kc: #b7791f; } [data-k="memo"] { --kc: #7a5cc2; } [data-k="prep"] { --kc: #2f7fb8; }
+[data-k="dl"] { --kc: #c0482f; } [data-k="todo"] { --kc: #3b8f5c; } [data-k="thx"] { --kc: #c0577a; } [data-k="idle"] { --kc: #7a6f66; }
+li.wk.af { grid-template-columns: minmax(0, 1fr); }
+.af-act { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px 16px; }
+.af-act .mini { margin: 0; }
+.day[data-k] > .day-h { color: var(--kc); font-weight: 800; }
+.day[data-k] > .day-h::before { content: ""; flex: none; align-self: center; width: 9px; height: 9px; border-radius: 50%; background: var(--kc); }
+.day[data-k] .list > li { border-left: 5px solid var(--kc); background: color-mix(in srgb, var(--kc) 8%, var(--surface)); }
+.stepc[data-k], .thx[data-k] { border-left: 5px solid var(--kc); background: color-mix(in srgb, var(--kc) 8%, var(--surface)); }
+.stepc[data-k] .stepc-h > b, .thx[data-k] .thx-h { color: var(--kc); }
 .day-h .mono { font-weight: 400; }
 .wk { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .wk-main { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; text-align: left; background: none; border: 0; padding: 16px 8px 16px 16px; width: 100%; }
@@ -1321,7 +1333,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   <div id="panel-week" role="tabpanel" aria-labelledby="tab-week">
     <div class="week-h">
       <p class="summary" id="weekSummary"></p>
-      <span class="week-btns"><button type="button" class="btn sm primary" id="qaBtn">＋ 予定をさっと追加</button><button type="button" class="btn sm" id="mailBtn">メールから予定を追加</button><button type="button" class="btn sm" id="mk-start2">🎤 模擬面接</button><button type="button" class="btn sm" id="icsBtn" hidden>カレンダーに入れる</button></span>
+      <span class="week-btns"><button type="button" class="btn sm primary" id="qaBtn">＋ 予定をさっと追加</button><button type="button" class="btn sm" id="mailBtn">メールから予定を追加</button><button type="button" class="btn sm" id="mk-start2" hidden>🎤 模擬面接</button><button type="button" class="btn sm" id="icsBtn" hidden>カレンダーに入れる</button></span>
     </div>
     <div id="weekBody"></div>
   </div>
@@ -2647,7 +2659,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       nx = '<button type="button" class="hero-next" data-id="' + esc(nextX.c.id) + '"><span class="mono">次の予定</span><span class="hero-nt"><b>' + esc(nextX.c.name) + '</b> ' + esc((EVTYPES.filter(function (t) { return t.key === nextX.e.type; })[0] || { label: '予定' }).label) + '</span><span class="mono">' + (nn === 0 ? '今日 ' + esc(nextX.e.time || '') : nn === 1 ? '明日' + (nextX.e.time ? ' ' + esc(nextX.e.time) : '') : esc(fmtMD(nextX.e.date))) + '</span></button>';
     }
     return '<section class="hero" aria-label="今日"><div class="hero-d"><b>今日</b><span class="mono">' + (d0.getMonth() + 1) + '/' + d0.getDate() + '(' + '日月火水木金土'.charAt(d0.getDay()) + ')</span></div>' +
-      '<div class="hero-n"><span><b>' + today.length + '</b>今日の予定</span><span' + (dlN ? ' class="hot"' : '') + '><b>' + dlN + '</b>今日・明日の締切</span>' + (pend ? '<span><b>' + pend + '</b>結果待ち</span>' : '') + '</div>' + nx + '</section>';
+      ((today.length || dlN || pend) ? '<div class="hero-n">' + (today.length ? '<span><b>' + today.length + '</b>今日の予定</span>' : '') + (dlN ? '<span class="hot"><b>' + dlN + '</b>今日・明日の締切</span>' : '') + (pend ? '<span><b>' + pend + '</b>結果待ち</span>' : '') + '</div>' : '<p class="hint" style="margin:2px 0 8px">今日の予定・締切はありません</p>') + nx + '</section>';
   }
   var remindOff = '';
   function remindHtml() {
@@ -2805,6 +2817,31 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       return '<li><span><b>' + esc(x.c.name) + '</b>' + esc(typeLabel(x.e.type)) + ' · ' + (x.n === 0 ? '今日' : x.n === 1 ? '昨日' : x.n + '日前') + '</span><span class="thx-b"><button type="button" class="mini" data-thxc="' + k + '">文面コピー</button><button type="button" class="mini" data-thxd="' + esc(x.e.id) + '">送った</button></span></li>';
     }).join('') + '</ul><p class="hint">当日〜翌日中に送るのが目安です。文面の〇〇は自分で書き換えてください。</p></section>';
   }
+  /* 終わった予定のあと: 結果の入力・振り返り・お礼を、予定ごとに1行にまとめる */
+  function afterList() {
+    var m = {}, out = [];
+    function get(c, e) { var k = e.id; if (!m[k]) { m[k] = { c: c, e: e, res: false, refl: false, thx: false }; out.push(m[k]); } return m[k]; }
+    pendingResults().forEach(function (x) { get(x.c, x.e).res = true; });
+    items.forEach(function (c) {
+      if (c.status === 'out') return;
+      c.events.forEach(function (e) { if (e.done && (e.type === 'interview' || e.type === 'ob') && e.date && !String(e.log || '').trim()) { var n = daysUntil(evDay(e)); if (n <= 0 && n >= -3) get(c, e).refl = true; } });
+    });
+    thxList().forEach(function (x) { get(x.c, x.e).thx = true; });
+    return out.sort(function (a, b) { return a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : 0; });
+  }
+  function afterHtml() {
+    var L = afterList(); if (!L.length) return '';
+    function row(x) {
+      var k = esc(x.c.id) + '|' + esc(x.e.id), n = -daysUntil(evDay(x.e));
+      var a = (x.res ? '<button type="button" class="mini" data-res="' + k + '|pass">通過</button><button type="button" class="mini" data-res="' + k + '|fail">不合格</button>' : '') +
+        (x.refl ? '<button type="button" class="mini" data-refl="' + k + '">振り返りを書く</button>' : '') +
+        (x.thx ? '<button type="button" class="mini" data-thxc="' + k + '">お礼の文面</button><button type="button" class="mini" data-thxd="' + esc(x.e.id) + '">送った</button>' : '');
+      return '<li class="wk af"><button type="button" class="wk-main" data-id="' + esc(x.c.id) + '"><span class="wk-t mono">' + esc(n <= 0 ? '今日' : n === 1 ? '昨日' : fmtMD(x.e.date)) + '</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>' + esc(evTitle(x.e)) + '</span>' + (x.res ? resByTag(x.e) : '') + '</span></button><span class="af-act">' + a + '</span></li>';
+    }
+    var head = L.slice(0, 3), rest = L.slice(3);
+    return '<section class="day"><h3 class="day-h">終わったあと <span class="mono">結果・振り返り・お礼</span></h3><ul class="list">' + head.map(row).join('') + '</ul>' +
+      (rest.length ? '<details class="morebox"><summary>ほか <span class="mono">' + rest.length + '件</span></summary><ul class="list">' + rest.map(row).join('') + '</ul></details>' : '') + '</section>';
+  }
   function renderWeek() {
     var box = $('weekBody');
     var ups = allUpcoming();
@@ -2824,9 +2861,8 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     })();
     $('weekSummary').innerHTML = loaded && items.length
       ? '<span>今週の予定<b>' + soon.length + '</b>件</span>' +
-        '<span>期限超過<b' + (over.length ? ' class="over"' : '') + '>' + over.length + '</b></span>' +
+        (over.length ? '<span>期限超過<b class="over">' + over.length + '</b></span>' : '') +
         '<span>選考中<b>' + active + '</b>社</span>' +
-        (wkTot ? '<span>今週の完了<b>' + wkDone + '/' + wkTot + '</b></span>' : '') +
         (nConf ? '<span>日程の重なり<b class="over">' + nConf + '</b>件</span>' : '')
       : '';
     $('icsBtn').hidden = IN_CLAUDE || !ups.length;
@@ -2846,7 +2882,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     var prepL = [], prepSeen = {};
     ups.forEach(function (x) {
       var n = daysUntil(evDay(x.e));
-      if (x.e.type !== 'interview' || x.e.done || n < 0 || n > 3 || x.c.status === 'out' || prepSeen[x.c.id]) return;
+      if (x.e.type !== 'interview' || x.e.done || n < 2 || n > 3 || x.c.status === 'out' || prepSeen[x.c.id]) return;
       var left = x.c.checks.filter(function (k) { return !k.done; }).length;
       if (left) { prepSeen[x.c.id] = 1; prepL.push({ c: x.c, e: x.e, left: left, all: x.c.checks.length, n: n }); }
     });
@@ -2859,7 +2895,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       stale.push({ c: c, idle: idle });
     });
     stale.sort(function (a, b) { return b.idle - a.idle; });
-    var nTop = over.length + todayEv.length + near.length + refl.length + prepL.length + Math.min(stale.length, 3), nRest = restEv.length + later.length;
+    var nTop = over.length + todayEv.length + near.length + prepL.length + Math.min(stale.length, 3), nRest = restEv.length + later.length;
     function timeLead(x) { return x.e.endDate ? '〜' + fmtMD(x.e.endDate) : (x.e.time || '終日'); }
     if (nTop || nRest) {
       html += '<section class="todaybox" aria-labelledby="tdH"><h2 id="tdH">今日やること <span class="mono">' + nTop + '件</span></h2>' + (digestList().length ? '<p class="dg-b"><button type="button" class="mini" data-digest="1">今日・明日のまとめを見る</button></p>' : '');
@@ -2872,17 +2908,12 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
         var e = x.e; if (e.done || e.endDate || !e.time || e.type === 'sched') return false;
         var r = evRange(e); return r.end.getTime() <= nowT;
       }), todayRest = todayEv.filter(function (x) { return endedEv.indexOf(x) < 0; });
-      var vo = cap(over), ve = cap(endedEv), vt = cap(todayRest), vn = cap(near), vr = cap(refl);
+      var vo = cap(over), ve = cap(endedEv), vt = cap(todayRest), vn = cap(near);
       if (vo.length) html += dayGroup('期限超過', '終わったら「完了」を押してください', vo, 'over', function (x) { return fmtMD(x.e.date); });
       if (ve.length) html += dayGroup('時間が過ぎました', '終わっていたら、1タップで完了にできます', ve, '', timeLead);
       if (vt.length) html += dayGroup('今日', '', vt, '', timeLead);
       if (vn.length) html += dayGroup('締切が近い', '', vn, '', function (x) { return fmtMD(x.e.date); });
-      if (vr.length) html += '<section class="day"><h3 class="day-h">' + (vr.some(function (x) { return x.e.type === 'ob'; }) ? '面接・訪問の振り返り' : '面接の振り返り') + ' <span class="mono">忘れないうちに</span></h3><ul class="list">' + vr.map(function (x) {
-        var k = esc(x.c.id) + '|' + esc(x.e.id);
-        return '<li class="wk"><button type="button" class="wk-main" data-refl="' + k + '"><span class="wk-t mono">' + esc(fmtMD(x.e.date)) + '</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>' + esc(evTitle(x.e)) + '</span></span></button>' +
-          '<span class="wk-act"><button type="button" class="mini" data-refl="' + k + '">書く</button></span></li>';
-      }).join('') + '</ul></section>';
-      if (prepL.length) html += '<section class="day"><h3 class="day-h">面接の準備が途中 <span class="mono">3日以内</span></h3><ul class="list">' + prepL.slice(0, 5).map(function (x) {
+      if (prepL.length) html += '<section class="day"><h3 class="day-h">面接の準備が途中 <span class="mono">2〜3日後</span></h3><ul class="list">' + prepL.slice(0, 5).map(function (x) {
         return '<li class="wk"><button type="button" class="wk-main" data-id="' + esc(x.c.id) + '"><span class="wk-t mono">' + esc(x.n === 0 ? '今日' : x.n === 1 ? '明日' : fmtMD(x.e.date)) + '</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>準備 あと' + x.left + '件(全' + x.all + '件)</span></span></button>' +
           '<span class="wk-act"><button type="button" class="mini" data-prep="' + esc(x.c.id) + '|' + esc(x.e.id) + '">準備</button></span></li>';
       }).join('') + '</ul></section>';
@@ -2890,12 +2921,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
         return '<li class="wk"><button type="button" class="wk-main" data-id="' + esc(x.c.id) + '"><span class="wk-t mono">' + x.idle + '日</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>「' + esc(statusLabel(x.c.status, x.c.kind)) + '」のまま・結果の確認を</span></span></button>' +
           '<span class="wk-act"><button type="button" class="mini" data-id="' + esc(x.c.id) + '">開く</button></span></li>';
       }).join('') + '</ul></section>';
-      var tmrL = ups.filter(function (x) { return daysUntil(evDay(x.e)) === 1 && DLT_TYPES.indexOf(x.e.type) < 0 && (x.e.place || x.e.bring || x.e.link || x.e.time); });
-      if (tmrL.length) html += '<section class="day tmrp"><h3 class="day-h">明日の持ち物・場所 <span class="mono">' + tmrL.length + '件</span></h3><ul class="list">' + tmrL.slice(0, 4).map(function (x) {
-        var det = [x.e.place ? '場所: ' + x.e.place : '', x.e.bring ? '持ち物: ' + x.e.bring : '', x.e.link ? 'URLあり' : ''].filter(Boolean).join(' / ');
-        return '<li class="wk"><div class="wk-main"><span class="wk-t mono">' + esc(x.e.time || '終日') + '</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>' + esc(evTitle(x.e)) + '</span>' + (det ? '<small>' + esc(det) + '</small>' : '') + '</span></div>' +
-          '<span class="wk-act"><button type="button" class="mini" data-prep="' + esc(x.c.id) + '|' + esc(x.e.id) + '">準備</button></span></li>';
-      }).join('') + '</ul></section>';
+      html += psHtml();
       if (extra.length) html += '<details class="morebox"><summary>ほか <span class="mono">' + extra.length + '件</span></summary>' + dayGroup('', '', extra.filter(function (x) { return x.e; }), '', function (x) { return fmtMD(x.e.date); }) + '</details>';
       if (!nTop) html += '<p class="hint">今日の予定と、3日以内の締切はありません。</p>';
       html += '</section>';
@@ -2914,22 +2940,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     if (!nTop && !nRest) {
       html += '<p class="empty"><b>今週の予定はありません</b>企業の「予定」タブに、説明会・面接・締切を日付つきで入れると並びます。</p>';
     }
-    var pend = pendingResults();
-    if (pend.length) {
-      html += '<section class="day"><h3 class="day-h">結果待ち <span class="mono">結果が出たら押してください</span></h3><ul class="list">' + pend.map(function (x) {
-        return '<li class="wk"><button type="button" class="wk-main" data-id="' + esc(x.c.id) + '"><span class="wk-t mono">' + esc(fmtMD(x.e.date)) + '</span>' +
-          '<span class="wk-b"><b>' + esc(x.c.name) + '</b><span>' + esc(evTitle(x.e)) + '</span>' + resByTag(x.e) + '</span></button>' +
-          '<span class="wk-act"><button type="button" class="mini" data-res="' + esc(x.c.id) + '|' + esc(x.e.id) + '|pass">通過</button><button type="button" class="mini" data-res="' + esc(x.c.id) + '|' + esc(x.e.id) + '|fail">不合格</button></span></li>';
-      }).join('') + '</ul></section>';
-    }
-    html += psHtml();
-    var ivm = ivMemoList();
-    if (ivm.length) {
-      html += '<section class="day"><h3 class="day-h">面接メモ <span class="mono">忘れないうちに</span></h3><ul class="list">' + ivm.slice(0, 3).map(function (x) {
-        return '<li class="wk"><span class="wk-main"><span class="wk-t mono">' + esc(fmtMD(x.e.date)) + '</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>' + esc(evTitle(x.e)) + '</span></span></span>' +
-          '<span class="wk-act"><button type="button" class="mini" data-ivm="' + esc(x.c.id) + '|' + esc(x.e.id) + '">書く</button></span></li>';
-      }).join('') + '</ul></section>';
-    }
+    html += afterHtml();
     if (todo.length) {
       html += '<section class="day"><h3 class="day-h">次にやること</h3><ul class="list">' + todo.map(function (c) {
         return '<li class="wk"><button type="button" class="wk-main" data-id="' + esc(c.id) + '"><span class="wk-t mono">▸</span>' +
@@ -2939,7 +2950,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     }
     if (items.some(isSample)) html = '<p class="hint onb-s">サンプルが入っています。 <button type="button" class="mini" data-onb="rmsample">サンプルを消す</button></p>' + html;
     var wsH = weeklySumHtml(), wsTop = /^<details class="wsum" open/.test(wsH);
-    box.innerHTML = heroHtml(ups) + (wsTop ? wsH : '') + thanksHtml() + surveyHtml() + remindHtml() + html + (wsTop ? '' : wsH) + fitReviewHtml() + offerViewHtml();
+    box.innerHTML = heroHtml(ups) + (wsTop ? wsH : '') + surveyHtml() + remindHtml() + html + (wsTop ? '' : wsH) + fitReviewHtml() + offerViewHtml();
     (function () {
       var tb = box.querySelector('.todaybox'); if (!tb || wkAll) return;
       var lis = tb.querySelectorAll('li'), LIM = 4; if (lis.length <= LIM) return;
@@ -2949,6 +2960,17 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
       m.innerHTML = '<button type="button" class="mini" data-tbmore="1">ほか' + (lis.length - LIM) + '件も見る</button>';
       tb.appendChild(m);
     })();
+    wkTint(box);
+  }
+  function wkTint(box) {
+    var M = [['終わったあと', 'memo'], ['結果待ち', 'res'], ['前日・当日', 'prep'], ['面接の準備', 'prep'], ['締切が近い', 'dl'], ['期限超過', 'dl'], ['次にやること', 'todo'], ['動きがない', 'idle']];
+    Array.prototype.forEach.call(box.querySelectorAll('.day'), function (d) {
+      var h = d.querySelector(':scope > .day-h'); if (!h) return;
+      var t = h.textContent || '';
+      for (var i = 0; i < M.length; i++) if (t.indexOf(M[i][0]) === 0) { d.setAttribute('data-k', M[i][1]); break; }
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('.stepc:not(.rest)'), function (d) { d.setAttribute('data-k', 'todo'); });
+    Array.prototype.forEach.call(box.querySelectorAll('.thx'), function (d) { d.setAttribute('data-k', 'thx'); });
   }
 
   /* ---------- 画面: 企業(一覧) ---------- */
@@ -3498,7 +3520,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
   function psProg(c, e) { var it = psItems(c, e), d = psDone(c, e); return { n: it.filter(function (x) { return d.indexOf(x.k) >= 0; }).length, all: it.length }; }
   function psHtml() {
     var l = psList(); if (!l.length) return '';
-    return '<section class="day"><h3 class="day-h">前日・当日の準備 <span class="mono">持ち物・逆質問まで</span></h3><ul class="list">' + l.slice(0, 4).map(function (x) {
+    return '<section class="day"><h3 class="day-h">前日・当日の準備 <span class="mono">持ち物・逆質問まで</span></h3><ul class="list">' + l.slice(0, 3).map(function (x) {
       var p = psProg(x.c, x.e), n = daysUntil(evDay(x.e));
       return '<li class="wk"><span class="wk-main"><span class="wk-t mono">' + (n ? '明日' : '今日') + '</span><span class="wk-b"><b>' + esc(x.c.name) + '</b><span>' + esc((x.e.time ? x.e.time + ' ' : '') + evTitle(x.e)) + ' ・ ' + p.n + '/' + p.all + '</span></span></span>' +
         '<span class="wk-act"><button type="button" class="mini" data-ps="' + esc(psKey(x.c, x.e)) + '">' + (p.n >= p.all ? '確認' : '準備') + '</button></span></li>';
@@ -4432,25 +4454,34 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     b.hidden = false; b.className = 'tdy' + (t['締切'] || t['面接'] ? ' u0' : '');
     b.innerHTML = '今日 ' + ['締切', '面接', '検査', '予定'].filter(function (k) { return t[k]; }).map(function (k) { return k + t[k] + '件'; }).join('・') + (tm ? '<span class="mono">明日 ' + tm + '件</span>' : '');
   }
+  /* 表示中の画面だけ描き直す。見えていない画面は印だけ付けて、開いたときに描く(保存のたびの待ち時間を減らすため) */
+  var LAZY = [
+    ['week', function () { return tab === 'week'; }, renderWeek],
+    ['list', function () { return tab === 'apps' && av === 'list'; }, renderList],
+    ['compare', function () { return tab === 'apps' && av === 'compare'; }, renderCompare],
+    ['funnel', function () { return tab === 'apps' && av === 'funnel'; }, renderFunnel],
+    ['stats', function () { return tab === 'apps' && av === 'stats'; }, renderStats],
+    ['mp', function () { return tab === 'apps' && av === 'mp'; }, renderMp],
+    ['flow', function () { return tab === 'apps' && av === 'flow'; }, renderFlow],
+    ['tpl', function () { return tab === 'stock' && sv === 'tpl'; }, renderTpl],
+    ['q', function () { return tab === 'stock' && sv === 'q'; }, renderQ],
+    ['es', function () { return tab === 'stock' && sv === 'es'; }, renderEs],
+    ['iv', function () { return tab === 'stock' && sv === 'iv'; }, renderIv]
+  ], lazyDirty = {};
+  function lazyRun(all) {
+    LAZY.forEach(function (z) {
+      if (z[1]()) { if (all || lazyDirty[z[0]]) { lazyDirty[z[0]] = 0; z[2](); } } else lazyDirty[z[0]] = 1;
+    });
+  }
   function render() {
     var now = new Date();
     $('today').textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日(' + '日月火水木金土'[now.getDay()] + ')';
     $('appCount').textContent = loaded ? String(items.length) : '';
     fillCoList();
-    renderWeek();
     renderTdy();
-    renderList();
     renderBkNote();
-    renderCompare();
-    renderFunnel();
-    renderStats();
-    renderMp();
-    renderFlow();
+    lazyRun(true);
     checkMilestones();
-    renderTpl();
-    renderQ();
-    renderEs();
-    renderIv();
     if (tab === 'stock' && sv === 'ph') renderPh();
     if (!$('overlay').hidden) renderRq();
     var seg = $('kindSeg').querySelectorAll('button');
@@ -4542,6 +4573,7 @@ html[data-skin="cream"] .tabs button[data-tab="stock"]::before { background-imag
     var addT = tab === 'stock' ? (sv === 'tpl' ? 'テンプレを追加' : '質問を追加') : '企業を追加';
     $('add').innerHTML = '＋<span class="fab-t"> ' + addT + '</span>'; $('add').setAttribute('aria-label', addT);
     if (tab === 'stock' && sv === 'ph') renderPh();
+    if (loaded) lazyRun(false);
   }
 
   /* ---------- 保存先 ---------- */
